@@ -1,0 +1,841 @@
+{
+ "id": "native",
+ "revision": 0,
+ "last_node_id": 16,
+ "last_link_id": 25,
+ "nodes": [
+  {
+   "id": 1,
+   "type": "UNETLoader",
+   "title": "UNET · Qwen-Image-Edit-2511",
+   "widgets_values": [
+    "qwen_image_edit_2511_int8_convrot.safetensors",
+    "default"
+   ],
+   "inputs": [
+    {
+     "name": "unet_name",
+     "type": "COMBO",
+     "widget": {
+      "name": "unet_name"
+     }
+    },
+    {
+     "name": "weight_dtype",
+     "type": "COMBO",
+     "widget": {
+      "name": "weight_dtype"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "MODEL",
+     "type": "MODEL",
+     "links": [
+      10
+     ]
+    }
+   ],
+   "mode": 0
+  },
+  {
+   "id": 2,
+   "type": "CLIPLoader",
+   "title": "CLIP · Qwen2.5-VL 7B fp8",
+   "widgets_values": [
+    "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+    "qwen_image",
+    "default"
+   ],
+   "inputs": [
+    {
+     "name": "clip_name",
+     "type": "COMBO",
+     "widget": {
+      "name": "clip_name"
+     }
+    },
+    {
+     "name": "type",
+     "type": "COMBO",
+     "widget": {
+      "name": "type"
+     }
+    },
+    {
+     "name": "device",
+     "type": "COMBO",
+     "widget": {
+      "name": "device"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "CLIP",
+     "type": "CLIP",
+     "links": [
+      11
+     ]
+    }
+   ],
+   "mode": 0
+  },
+  {
+   "id": 3,
+   "type": "VAELoader",
+   "title": "VAE · Qwen Image",
+   "widgets_values": [
+    "qwen_image_vae.safetensors"
+   ],
+   "inputs": [
+    {
+     "name": "vae_name",
+     "type": "COMBO",
+     "widget": {
+      "name": "vae_name"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "VAE",
+     "type": "VAE",
+     "links": [
+      12,
+      13
+     ]
+    }
+   ],
+   "mode": 0
+  },
+  {
+   "id": 4,
+   "type": "LoraLoaderModelOnly",
+   "title": "LoRA · Lightning 4 步",
+   "widgets_values": [
+    "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+    1.0
+   ],
+   "inputs": [
+    {
+     "name": "model",
+     "type": "MODEL",
+     "link": 10
+    },
+    {
+     "name": "lora_name",
+     "type": "COMBO",
+     "widget": {
+      "name": "lora_name"
+     }
+    },
+    {
+     "name": "strength_model",
+     "type": "FLOAT",
+     "widget": {
+      "name": "strength_model"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "MODEL",
+     "type": "MODEL",
+     "links": [
+      900
+     ]
+    }
+   ],
+   "mode": 0
+  },
+  {
+   "id": 5,
+   "type": "LoadImage",
+   "title": "輸入 · 老照片",
+   "widgets_values": [
+    "example.png",
+    "image"
+   ],
+   "inputs": [
+    {
+     "name": "image",
+     "type": "COMBO",
+     "widget": {
+      "name": "image"
+     }
+    },
+    {
+     "name": "upload",
+     "type": "IMAGEUPLOAD",
+     "widget": {
+      "name": "upload"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      15
+     ]
+    },
+    {
+     "name": "MASK",
+     "type": "MASK",
+     "links": null
+    }
+   ],
+   "mode": 0
+  },
+  {
+   "id": 6,
+   "type": "ImageScaleToTotalPixels",
+   "title": "縮到 1MP(修復用)",
+   "widgets_values": [
+    "lanczos",
+    1.0,
+    1
+   ],
+   "inputs": [
+    {
+     "name": "image",
+     "type": "IMAGE",
+     "link": 15
+    },
+    {
+     "name": "upscale_method",
+     "type": "COMBO",
+     "widget": {
+      "name": "upscale_method"
+     }
+    },
+    {
+     "name": "megapixels",
+     "type": "FLOAT",
+     "widget": {
+      "name": "megapixels"
+     }
+    },
+    {
+     "name": "resolution_steps",
+     "type": "INT",
+     "widget": {
+      "name": "resolution_steps"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      17,
+      18
+     ]
+    }
+   ],
+   "mode": 0
+  },
+  {
+   "id": 7,
+   "type": "TextEncodeQwenImageEditPlus",
+   "title": "提示詞(原生 Qwen Edit)",
+   "widgets_values": [
+    "High-resolution photo restoration. Preserve every subject's identity exactly, including facial features, proportions and expression. Remove dust, scratches, cracks, stains, mold spots and film grain; rebuild torn or missing areas using the surrounding texture. >COLMODE<\nNeutral white balance, sharp focus, 4K, professional photography, faithful to the original photograph."
+   ],
+   "inputs": [
+    {
+     "name": "clip",
+     "type": "CLIP",
+     "link": 11
+    },
+    {
+     "name": "vae",
+     "type": "VAE",
+     "link": 12
+    },
+    {
+     "name": "image1",
+     "type": "IMAGE",
+     "link": 17
+    },
+    {
+     "name": "prompt",
+     "type": "STRING",
+     "widget": {
+      "name": "prompt",
+      "multiline": true
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "CONDITIONING",
+     "type": "CONDITIONING",
+     "links": [
+      19,
+      20
+     ]
+    }
+   ],
+   "mode": 0
+  },
+  {
+   "id": 8,
+   "type": "ConditioningZeroOut",
+   "title": "負向(清零)",
+   "widgets_values": [],
+   "inputs": [
+    {
+     "name": "conditioning",
+     "type": "CONDITIONING",
+     "link": 19
+    }
+   ],
+   "outputs": [
+    {
+     "name": "CONDITIONING",
+     "type": "CONDITIONING",
+     "links": [
+      21
+     ]
+    }
+   ],
+   "mode": 0
+  },
+  {
+   "id": 9,
+   "type": "VAEEncode",
+   "title": "VAE 編碼(縮圖後)",
+   "widgets_values": [],
+   "inputs": [
+    {
+     "name": "pixels",
+     "type": "IMAGE",
+     "link": 18
+    },
+    {
+     "name": "vae",
+     "type": "VAE",
+     "link": 13
+    }
+   ],
+   "outputs": [
+    {
+     "name": "LATENT",
+     "type": "LATENT",
+     "links": [
+      22
+     ]
+    }
+   ],
+   "mode": 0
+  },
+  {
+   "id": 10,
+   "type": "KSampler",
+   "title": "KSampler · 4 步 Lightning",
+   "widgets_values": [
+    123,
+    "randomize",
+    4,
+    1.0,
+    "euler_ancestral",
+    "beta57",
+    0.9
+   ],
+   "inputs": [
+    {
+     "name": "model",
+     "type": "MODEL",
+     "link": 901
+    },
+    {
+     "name": "positive",
+     "type": "CONDITIONING",
+     "link": 20
+    },
+    {
+     "name": "negative",
+     "type": "CONDITIONING",
+     "link": 21
+    },
+    {
+     "name": "latent_image",
+     "type": "LATENT",
+     "link": 22
+    },
+    {
+     "name": "seed",
+     "type": "INT",
+     "widget": {
+      "name": "seed"
+     }
+    },
+    {
+     "name": "steps",
+     "type": "INT",
+     "widget": {
+      "name": "steps"
+     }
+    },
+    {
+     "name": "cfg",
+     "type": "FLOAT",
+     "widget": {
+      "name": "cfg"
+     }
+    },
+    {
+     "name": "sampler_name",
+     "type": "COMBO",
+     "widget": {
+      "name": "sampler_name"
+     }
+    },
+    {
+     "name": "scheduler",
+     "type": "COMBO",
+     "widget": {
+      "name": "scheduler"
+     }
+    },
+    {
+     "name": "denoise",
+     "type": "FLOAT",
+     "widget": {
+      "name": "denoise"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "LATENT",
+     "type": "LATENT",
+     "links": [
+      23
+     ]
+    }
+   ],
+   "mode": 0
+  },
+  {
+   "id": 11,
+   "type": "VAEDecode",
+   "title": "VAE 解碼",
+   "widgets_values": [],
+   "inputs": [
+    {
+     "name": "samples",
+     "type": "LATENT",
+     "link": 23
+    },
+    {
+     "name": "vae",
+     "type": "VAE",
+     "link": 12
+    }
+   ],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      911
+     ]
+    }
+   ],
+   "mode": 0
+  },
+  {
+   "id": 12,
+   "type": "SaveImage",
+   "title": "存檔",
+   "widgets_values": [
+    "ComfyUI"
+   ],
+   "inputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "link": 912
+    },
+    {
+     "name": "filename_prefix",
+     "type": "STRING",
+     "widget": {
+      "name": "filename_prefix"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "links": null
+    }
+   ],
+   "mode": 0
+  },
+  {
+   "id": 13,
+   "type": "PreviewImage",
+   "title": "預覽",
+   "widgets_values": [],
+   "inputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "link": 913
+    }
+   ],
+   "outputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "links": null
+    }
+   ],
+   "mode": 0
+  },
+  {
+   "id": 14,
+   "type": "LoraLoaderModelOnly",
+   "title": "LoRA · 細節增強",
+   "widgets_values": [
+    "URP_10.safetensors",
+    0.35
+   ],
+   "inputs": [
+    {
+     "name": "model",
+     "type": "MODEL",
+     "link": 900
+    },
+    {
+     "name": "lora_name",
+     "type": "COMBO",
+     "widget": {
+      "name": "lora_name"
+     }
+    },
+    {
+     "name": "strength_model",
+     "type": "FLOAT",
+     "widget": {
+      "name": "strength_model"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "MODEL",
+     "type": "MODEL",
+     "links": [
+      901
+     ]
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "type": "UpscaleModelLoader",
+   "title": "超分模型",
+   "widgets_values": [
+    "4x-UltraSharp.pt"
+   ],
+   "inputs": [
+    {
+     "name": "model_name",
+     "type": "COMBO",
+     "widget": {
+      "name": "model_name"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "UPSCALE_MODEL",
+     "type": "UPSCALE_MODEL",
+     "links": [
+      910
+     ]
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "type": "ImageUpscaleWithModel",
+   "title": "超分 · 4x UltraSharp(去膠感)",
+   "widgets_values": [],
+   "inputs": [
+    {
+     "name": "upscale_model",
+     "type": "UPSCALE_MODEL",
+     "link": 910
+    },
+    {
+     "name": "image",
+     "type": "IMAGE",
+     "link": 911
+    }
+   ],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      912,
+      913
+     ]
+    }
+   ]
+  }
+ ],
+ "links": [
+  [
+   10,
+   1,
+   0,
+   4,
+   0,
+   "MODEL"
+  ],
+  [
+   11,
+   2,
+   0,
+   7,
+   0,
+   "CLIP"
+  ],
+  [
+   12,
+   3,
+   0,
+   7,
+   1,
+   "VAE"
+  ],
+  [
+   13,
+   3,
+   0,
+   9,
+   1,
+   "VAE"
+  ],
+  [
+   15,
+   5,
+   0,
+   6,
+   0,
+   "IMAGE"
+  ],
+  [
+   16,
+   5,
+   0,
+   6,
+   0,
+   "IMAGE"
+  ],
+  [
+   17,
+   6,
+   0,
+   7,
+   2,
+   "IMAGE"
+  ],
+  [
+   18,
+   6,
+   0,
+   9,
+   0,
+   "IMAGE"
+  ],
+  [
+   19,
+   7,
+   0,
+   8,
+   0,
+   "CONDITIONING"
+  ],
+  [
+   20,
+   7,
+   0,
+   10,
+   1,
+   "CONDITIONING"
+  ],
+  [
+   21,
+   8,
+   0,
+   10,
+   2,
+   "CONDITIONING"
+  ],
+  [
+   22,
+   9,
+   0,
+   10,
+   3,
+   "LATENT"
+  ],
+  [
+   23,
+   10,
+   0,
+   11,
+   0,
+   "LATENT"
+  ],
+  [
+   24,
+   11,
+   0,
+   15,
+   1,
+   "IMAGE"
+  ],
+  [
+   25,
+   11,
+   0,
+   15,
+   1,
+   "IMAGE"
+  ],
+  [
+   900,
+   4,
+   0,
+   14,
+   0,
+   "MODEL"
+  ],
+  [
+   901,
+   14,
+   0,
+   10,
+   0,
+   "MODEL"
+  ],
+  [
+   910,
+   16,
+   0,
+   15,
+   0,
+   "UPSCALE_MODEL"
+  ],
+  [
+   912,
+   15,
+   0,
+   12,
+   0,
+   "IMAGE"
+  ],
+  [
+   913,
+   15,
+   0,
+   13,
+   0,
+   "IMAGE"
+  ],
+  [
+   911,
+   11,
+   0,
+   15,
+   1,
+   "IMAGE"
+  ]
+ ],
+ "groups": [],
+ "config": {},
+ "extra": {
+  "kietela": {
+   "label": "老照片修复（原色 · 4x UltraSharp 超分，去胶感）",
+   "color_mode": "keep",
+   "color_note": "三种颜色模式可选（原色/黑白/AI 调色）；本版在修复后追加 4x UltraSharp 超分，最能去掉『胶感』。",
+   "notes": [
+    "Qwen-Image-Edit-2511 INT8 + Lightning 4 步 LoRA；原生节点，无需第三方节点包",
+    "denoise 0.9 才清得掉裂痕（0.55 几乎无效）",
+    "VAE: qwen_image_vae.safetensors；CLIP: qwen_2.5_vl_7b_fp8_scaled（type=qwen_image）",
+    "可搭配細節增強 LoRA(節點「LoRA · 細節增強」,預設 URP_10 @0.35);膠感重可調高到 0.5~0.7,或換 qwen_image_edit_2511_upscale",
+    "输出经 4x-UltraSharp 放大：1MP 修复图 → 约 4MP，皮肤毛孔/发丝更实",
+    "超分对显存/时间有额外开销(约 +20~40s);裂痕区域仍以 denoise 0.9 为准"
+   ],
+   "requires": {
+    "diffusion_models": [
+     "qwen_image_edit_2511_int8_convrot.safetensors"
+    ],
+    "text_encoders": [
+     "qwen_2.5_vl_7b_fp8_scaled.safetensors"
+    ],
+    "vae": [
+     "qwen_image_vae.safetensors"
+    ],
+    "loras": [
+     "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors"
+    ],
+    "upscale_models": [
+     "4x-UltraSharp.pt"
+    ]
+   },
+   "lora_switch": {
+    "label": "細節增強 LoRA",
+    "node": 14,
+    "widget": "strength_model",
+    "file_widget": "lora_name",
+    "presets": [
+     {
+      "name": "關閉(原味)",
+      "file": "URP_10.safetensors",
+      "strength": 0.0,
+      "note": "不套用細節 LoRA;最貼近 2511 原始修復質感"
+     },
+     {
+      "name": "輕度(自然皮膚)",
+      "file": "URP_10.safetensors",
+      "strength": 0.35,
+      "note": "微調高光與皮膚紋理,不會過度銳化"
+     },
+     {
+      "name": "中度(可見毛孔)",
+      "file": "URP_10.safetensors",
+      "strength": 0.6,
+      "note": "明顯恢復皮膚細節;測試顯示 Laplacian 細節能量約 +5%(視照片而定)"
+     },
+     {
+      "name": "2K 放大(去膠感)",
+      "file": "qwen_image_edit_2511_upscale.safetensors",
+      "strength": 0.5,
+      "note": "換成放大 LoRA:同時做細節重建與解析度提升,對付『膠感』最直接"
+     },
+     {
+      "name": "0.45 微細節",
+      "file": "URP_10.safetensors",
+      "strength": 0.45,
+      "note": "自訂"
+     }
+    ]
+   }
+  }
+ },
+ "version": 0.4
+}

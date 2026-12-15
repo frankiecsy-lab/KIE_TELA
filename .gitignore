@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+
+# IDE
+.idea/
+
+# 執行期資料(輸出影片 4.9G、帳號資料庫、含密碼的設定檔)
+outputs/
+kietela_auth.db
+kietela_config.json
+
+# 測試與除錯暫存
+test_cat.mp4
+_probe/
+_*.png
+_*.html
+_test_server.log
