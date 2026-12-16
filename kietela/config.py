@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "kietela"
-APP_VERSION = "0.4.0"
+APP_VERSION = "0.5.0"
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC_DIR = ROOT / "static"
@@ -75,8 +75,8 @@ QUANT_PART_CHOICES: dict[str, list[str]] = {
     "attn-dense": ["auto", "f16", "fp4", "fp8", "int8"],
     "attn-sparse": ["auto", "fp4", "fp8", "int8"],
     "vae-video-enc": ["auto", "int8", "fp16"],
-    "vae-video-dec": ["auto", "int8", "int8:bf16", "int4"],
-    "text": ["auto", "int8", "int4", "w4a8", "nvfp4", "nvfp4a8"],
+    "vae-video-dec": ["auto", "int8", "int8:bf16", "int4", "fp16"],
+    "text": ["auto", "int8", "int4", "w4a8", "w4a16", "nvfp4", "nvfp4a8", "bf16"],
 }
 QUANT_PARTS = list(QUANT_PART_CHOICES.keys())
 # 分窗混合模式(cli.md Long Videos)
@@ -167,6 +167,10 @@ NEW_ENGINE_FEATURES = {
     "serve_health": "v0.5.18 serve 無 /health /free;狀態探測用 /v1/models",
     "controlnet": "ControlNet 結構控制(--controlnet + --control + Depth/Pose/Canny)為 v0.5.20 新引擎功能",
     "latent_upscaler": "潛空間二采 SelfLift(--latent-upscaler)為 v0.5.20 新引擎功能(隱藏參數,help 未列但可用)",
+    "refiner_residency": "--refiner-residency host(text-refiner 駐留主機記憶體,省 ~1.5GiB VRAM)為 v0.5.21 新引擎功能",
+    "vae_dec_fp16": "--quant vae-video-dec=fp16 原生無損解碼為 v0.5.22 新引擎功能(需 minimax_h3_video_vae_fp16.safetensors 4.8GB)",
+    "text_w4a16": "--quant text=w4a16(CPU 即時重排,沿用 INT8 權重)為 v0.5.22 新引擎功能",
+    "preview_taeh3": "TAEH3 即時預覽(--preview on:fps=N;auto 會自動下載 9.9MB 解碼器)為 v0.5.22 新引擎功能",
 }
 
 # 潛空間二采模型(latent_upscale_models/):預設清單 + 掃描合併(缺檔由前端標灰);移植自 Tela-H3-Studio model_registry

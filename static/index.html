@@ -765,7 +765,8 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
             <div><label>vae-video-enc</label><select id="f-vaeencq"></select></div>
             <div><label>vae-video-dec</label><select id="f-vaeq"></select></div>
             <div><label>text</label><select id="f-textq"></select></div>
-            <div><label>swiglu-quant<span class="newbadge" title="--swiglu-quant 為較新引擎功能,v0.5.18 無">🆕</span></label><select id="f-swiglu"><option value="">(不傳)</option><option>auto</option><option>int8</option><option>fp8</option></select></div></div>
+            <div><label>swiglu-quant<span class="newbadge" title="--swiglu-quant 為較新引擎功能,v0.5.18 無">🆕</span></label><select id="f-swiglu"><option value="">(不傳)</option><option>auto</option><option>int8</option><option>fp8</option></select></div>
+            <div><label>refiner 駐留<span class="newbadge" title="--refiner-residency host:text-refiner 常駐系統 RAM,LoRA 渲染省約 1.5GiB VRAM(引擎 v0.5.21+,需 ~1.5GiB 空餘系統記憶體)">🆕</span></label><select id="f-rr"><option value="">auto(默認)</option><option value="host">host(省 VRAM)</option></select></div></div>
           <div class="meta-line muted">引擎 assets/ 自帶 h3-act-scales;INT4 ckpt 預設 w4a8、NVFP4 預設 nvfp4</div></div>
 
           <div class="grp"><b>記憶體 / 效能</b>
@@ -860,7 +861,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
           <div class="row">
             <div><label>CRF(0=無損)</label><input type="number" id="f-crf" value="16" min="0" max="51"></div>
             <div><label>pix-fmt</label><select id="f-pixfmt"><option>yuv420p</option><option>yuv444p</option></select></div>
-            <div><label>preview</label><select id="f-pv"><option>off</option><option>auto</option><option>on</option></select></div>
+            <div><label>preview<span class="qh" title="即時預覽:taeh3=引擎 v0.5.22 的神經預覽解碼器(9.9MB,auto/on 缺檔會自動下載),長片中途可看構圖;linear=快速線性;on=引擎默認">?</span></label><select id="f-pv"><option>off</option><option>auto</option><option>on</option><option>linear</option><option value="taeh3_12">taeh3 12fps</option><option value="taeh3_24">taeh3 24fps</option></select></div>
             <div><label>preview-scale(0.5..4)</label><input type="number" id="f-pvs" step="0.5" placeholder="1"></div>
             <div><label>附加 CLI 參數(shlex)</label><input type="text" id="f-extra" placeholder="例:--key value"></div></div></div>
         </div></details>
@@ -2589,6 +2590,9 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
       <div id="up-engine-prog" style="margin-top:6px"></div>
       <div id="up-engine-out" style="margin-top:10px"></div></div>
   </div>
+  <div class="card" style="margin-top:12px"><h3><span class="dot" style="background:var(--accent2)"></span>更新日誌(CHANGELOG)</h3>
+    <p class="meta">本機 <code>CHANGELOG.md</code>(隨每次 Release 更新)。<button class="btn sm" id="up-cl-refresh">↻ 重新讀取</button></p>
+    <div id="up-changelog" style="max-height:460px;overflow:auto;font-size:calc(12px * var(--fsc,1));line-height:1.55">讀取中…</div></div>
    </div>
     </div>
  </div>
@@ -3593,7 +3597,7 @@ function collect(){
     swiglu_quant:$("f-swiglu").value,
     dit_quant:$("f-ditq").value,attn_quant:$("f-attnq").value,attn_dense_quant:$("f-attnqd").value,
     attn_sparse_quant:$("f-attnsq").value,vae_enc_quant:$("f-vaeencq").value,
-    vae_dec_quant:$("f-vaeq").value,text_quant:$("f-textq").value,
+    vae_dec_quant:$("f-vaeq").value,text_quant:$("f-textq").value,refiner_residency:$("f-rr").value,
     ref_tokens:$("f-rtok").value,ref_mask:$("f-rmask").value.trim(),ref_vlm_drop:$("f-rvlm").value,
     ref_cache:$("f-rcache").value,
     window_mode:$("f-winmode").value,window_frames:parseInt($("f-winframes").value||141),
@@ -4234,7 +4238,7 @@ function rerun(it){
   opt("f-sampler",p.sampler);opt("f-audio",p.audio_mode);opt("swap-audio",p.audio_mode);
   opt("f-ckpt",p.checkpoint);opt("f-variant",p.swap_variant);opt("f-tencoder",p.text_encoder);opt("f-dwd",p.dwd_adapter);
   opt("f-winmode",p.window_mode);opt("f-winblend",p.window_blend);opt("f-winrope",p.window_rope);
-  opt("f-sc",p.step_cache);opt("f-ec",p.encode_cache);opt("f-ditq",p.dit_quant);opt("f-textq",p.text_quant);
+  opt("f-sc",p.step_cache);opt("f-ec",p.encode_cache);opt("f-ditq",p.dit_quant);opt("f-textq",p.text_quant);opt("f-rr",p.refiner_residency);
   if(p.preset){$("f-preset").value=p.preset;syncPresetView()}
   if(p.video_submode){const b=document.querySelector(`#subSeg button[data-sub="${p.video_submode}"]`);if(b)b.click()}
   LOAROWS=(p.loras||[]).map(l=>({path:l.path,strength:l.strength??1,mode:l.mode||""}));
@@ -7971,7 +7975,7 @@ async function loadSettings(){
   fill("s-aspect",S.aspects,S.default_aspect);
   fill("s-audio",["generate","forced","none"],S.default_audio);
   fill("s-pixfmt",["yuv420p","yuv444p"],S.pix_fmt);
-  fill("s-pv",["off","auto","on"],S.preview_mode);
+  fill("s-pv",["off","auto","on","linear","taeh3_12","taeh3_24"],S.preview_mode);
   const ss=$("f-sampler");
   ss.innerHTML=(S.samplers||[]).map(s=>`<option value="${s}">${s==="res_2s"?s+" 🆕(新引擎)":s}</option>`).join("");
   ss.value="auto";
@@ -9928,7 +9932,33 @@ async function loadUpdate(){
     $("up-cur-eng").textContent=c.engine_version?("v"+String(c.engine_version).replace(/^v/,"")):"(未取到)";
     api("/api/update/engine_status").then(s=>{if(["starting","downloading","verifying","extracting"].includes(s.state))upEngPoll()}).catch(()=>{});
   }catch(e){$("up-cur-app").textContent="?";$("up-cur-eng").textContent="?"}
+  loadChangelog();
 }
+/* CHANGELOG:讀本機 CHANGELOG.md(隨 Release 更新),輕量 md 渲染(標題/清單/粗體/行內碼) */
+function mdLite(s){
+  const out=[];let inUl=false;
+  const inl=x=>esc(x).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/`([^`]+)`/g,"<code>$1</code>");
+  for(const ln of String(s||"").split(/\r?\n/)){
+    const h=ln.match(/^(#{1,4})\s+(.*)/);
+    if(h){if(inUl){out.push("</ul>");inUl=false}const lv=Math.min(h[1].length+2,5);out.push(`<h${lv} style="margin:10px 0 4px">${inl(h[2])}</h${lv}>`);continue}
+    if(/^\s*[-*]\s+/.test(ln)){if(!inUl){out.push('<ul style="margin:4px 0;padding-left:20px">');inUl=true}out.push("<li>"+inl(ln.replace(/^\s*[-*]\s+/,""))+"</li>");continue}
+    if(inUl){out.push("</ul>");inUl=false}
+    if(/^---+$/.test(ln.trim())){out.push('<hr style="border:none;border-top:1px solid var(--border);margin:10px 0">');continue}
+    if(/^\s*$/.test(ln)){out.push('<div style="height:6px"></div>');continue}
+    out.push("<div>"+inl(ln)+"</div>");
+  }
+  if(inUl)out.push("</ul>");
+  return out.join("");
+}
+async function loadChangelog(){
+  const el=$("up-changelog");if(!el)return;
+  try{
+    const r=await api("/api/changelog");
+    const t=String(r.text||"");
+    el.innerHTML=t.trim()?mdLite(t):'<span class="meta">(CHANGELOG.md 是空的)</span>';
+  }catch(e){el.innerHTML=`<span class="meta">讀取失敗:${esc(e.message)}</span>`}
+}
+$("up-cl-refresh").onclick=loadChangelog;
 async function checkUpdate(target){
   const el=$(target==="app"?"up-app-out":"up-engine-out");
   el.innerHTML='<span class="meta">檢查中…(GitHub API)</span>';

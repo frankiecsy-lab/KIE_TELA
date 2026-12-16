@@ -278,6 +278,22 @@ def gpu_compute_cap() -> int:
     return cc
 
 
+def _model_file_present(name: str) -> bool:
+    """在 tela_models_dir/models_dir 下按檔名找模型檔(缺檔守衛用,僅在選到相關值時呼叫)。"""
+    cfg = get_config()
+    want = str(name or "").lower()
+    for base in (str(cfg.get("tela_models_dir") or "").strip(), str(cfg.get("models_dir") or "").strip()):
+        if not base:
+            continue
+        try:
+            for p in Path(base).rglob("*.safetensors"):
+                if p.name.lower() == want and p.is_file():
+                    return True
+        except OSError:
+            pass
+    return False
+
+
 # ---------------------------------------------------------------------------
 # 尺寸 / 幀數 / 小工具
 # ---------------------------------------------------------------------------
@@ -669,8 +685,14 @@ def _common_flags(params: dict[str, Any], cfg: dict[str, Any], preset_active: bo
     if pf in ("yuv420p", "yuv444p"):
         flags += ["--pix-fmt", pf]
     pv = str(_q(params, "preview_mode", cfg.get("preview_mode", "off")))
-    if pv in ("auto", "on", "off"):
+    # v0.5.22 --preview <auto|on|off|linear|vae|path>[:fps=N];taeh3_12/24 為友好值,
+    # 映射 on:fps=N(引擎 auto/on 缺權重時自動下載 9.9MB taeh3_decoder_int8)
+    pv = {"taeh3_12": "on:fps=12", "taeh3_24": "on:fps=24"}.get(pv, pv)
+    if pv in ("auto", "on", "off", "linear", "vae") or (pv.startswith("on:fps=") and pv[7:].isdigit()):
         flags += ["--preview", pv]
+    rr = str(_q(params, "refiner_residency", cfg.get("refiner_residency", "")) or "").strip().lower()
+    if rr == "host":
+        flags += ["--refiner-residency", "host"]  # v0.5.21:text-refiner 駐留系統 RAM,省 ~1.5GiB VRAM
     ps = str(_q(params, "preview_scale", cfg.get("preview_scale", "")) or "").strip()
     if ps:
         flags += ["--preview-scale", ps]
@@ -2198,6 +2220,30 @@ def validate_params(kind: str, params: dict[str, Any]) -> list[str]:
                 qv.append(("附加參數", str(toks[i + 1])))
     if qv:
         w += _quant_arch_warnings(qv, gpu_compute_cap())
+
+    # --- v0.5.21/0.5.22 量化與駐留守衛(引擎版本 + 缺檔;缺檔引擎會直接報錯) ---
+    nf0 = NEW_ENGINE_FEATURES
+    vdq = str(_q(p, "vae_dec_quant", cfg.get("vae_dec_quant", "auto")) or "").strip().lower()
+    tq = str(_q(p, "text_quant", cfg.get("text_quant", "auto")) or "").strip().lower()
+    if vdq == "fp16":
+        if not _engine_at_least((0, 5, 22)):
+            w.append(f"⚠ 新引擎:{nf0['vae_dec_fp16']}")
+        elif not _model_file_present("minimax_h3_video_vae_fp16.safetensors"):
+            w.append("⚠ vae-video-dec=fp16 需 minimax_h3_video_vae_fp16.safetensors(4.8GB):找不到檔,引擎會報錯;請先下載或改回 int8")
+    if tq == "w4a16" and not _engine_at_least((0, 5, 22)):
+        w.append(f"⚠ 新引擎:{nf0['text_w4a16']}")
+    if tq == "int4" and _engine_at_least((0, 5, 22)) and not _model_file_present("qwen3vl_32b_minimax_h3_int4.safetensors"):
+        w.append("⚠ text=int4 在 v0.5.22 嚴格要求預量化檔 qwen3vl_32b_minimax_h3_int4.safetensors(14.7GB):找不到檔會報錯;可改 w4a16(CPU 重排,沿用既有 INT8 權重)")
+    if str(p.get("refiner_residency") or "").strip().lower() == "host":
+        if not _engine_at_least((0, 5, 21)):
+            w.append(f"⚠ 新引擎:{nf0['refiner_residency']}")
+        rb = str(_q(p, "ram_budget", cfg.get("ram_budget", "")) or "").strip().lower()
+        mrb = re.fullmatch(r"(\d+)gb", rb)
+        if mrb and int(mrb.group(1)) <= 2:
+            w.append("--refiner-residency host 約需 1.5GiB 系統 RAM:目前 RAM 預算過緊,請調高或改回 auto")
+    pvm = str(_q(p, "preview_mode", cfg.get("preview_mode", "")) or "").strip().lower()
+    if pvm in ("taeh3_12", "taeh3_24") and not _engine_at_least((0, 5, 22)):
+        w.append(f"⚠ 新引擎:{nf0['preview_taeh3']}")
 
     # --- 新引擎功能(基準 v0.5.18;實際引擎版本更新時不再誤報) ---
     nf = NEW_ENGINE_FEATURES

@@ -755,6 +755,16 @@ def api_update_config() -> dict[str, Any]:
             "app_version": APP_VERSION, "engine_version": ev}
 
 
+@app.get("/api/changelog")
+def api_changelog() -> dict[str, Any]:
+    """CHANGELOG.md 內容(系統設置 › 更新 › 更新日誌;只讀倉庫根這一份)。"""
+    p = Path(__file__).resolve().parent / "CHANGELOG.md"
+    try:
+        return {"text": p.read_text(encoding="utf-8", errors="replace")[:200_000]}
+    except OSError:
+        return {"text": ""}
+
+
 @app.post("/api/update/check")
 def api_update_check(request: Request, body: dict = Body(...)) -> dict[str, Any]:
     target = "app" if str(body.get("target") or "") == "app" else "engine"
