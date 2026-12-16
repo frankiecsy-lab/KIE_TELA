@@ -258,6 +258,26 @@ def gpu_quick() -> dict[str, Any]:
     return {}
 
 
+_GPU_CC: dict[str, int] = {}
+
+
+def gpu_compute_cap() -> int:
+    """主 GPU compute capability(86/89/90/120…);讀不到回 0(保守跳過架構守衛)。結果快取。"""
+    if "v" in _GPU_CC:
+        return _GPU_CC["v"]
+    cc = 0
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=compute_cap",
+                              "--format=csv,noheader"], capture_output=True, timeout=10)
+        line = (out.stdout or b"").decode("utf-8", "replace").strip().splitlines()
+        if line:
+            cc = int(round(float(line[0].strip().replace(".", ""))))
+    except Exception:
+        cc = 0
+    _GPU_CC["v"] = cc
+    return cc
+
+
 # ---------------------------------------------------------------------------
 # 尺寸 / 幀數 / 小工具
 # ---------------------------------------------------------------------------
@@ -781,18 +801,35 @@ def _auto_split_latent_steps(total: int) -> tuple[int, int]:
     return max(1, t - s2), s2
 
 
+# 內建蒸餾/turbo 底座標籤(tela v0.5.22 k_fast_tags,同 Studio _BAKED_FAST_CKPT_TAGS):
+# 無外部 LoRA 時按底座名推步數(Studio v0.5.3 PR #63:Turbo/6step/4step/distill 底座可直跑低步)
+_BAKED_FAST_CKPT_TAGS = ("fasth3", "fast_h3", "fast-h3", "pdd", "turbo", "pika",
+                         "4step", "4_step", "4-step", "6step", "6_step", "6-step",
+                         "8step", "8_step", "8-step", "distill", "anyflow", "pi15")
+
+
 def _infer_default_total_steps(params: dict[str, Any]) -> int:
-    """steps 留空時按 LoRA 家族推總步數(對齊 Studio _infer_default_total_steps,僅供 split 自動拆分)。"""
+    """steps 留空時按 LoRA 家族 / baked-fast 底座推總步數
+    (對齊 Studio v0.5.3 _infer_default_total_steps,僅供 split 自動拆分)。"""
     loras = params.get("loras") or []
     lr = " ".join(str(x.get("path") if isinstance(x, dict) else x) for x in loras).lower()
     ck = str(params.get("checkpoint") or "").lower()
-    if "anyflow2" in lr or "dwd" in lr:
+    sp = str(params.get("sampler") or "").lower()
+    if params.get("remake") or str(params.get("swap_variant") or "").startswith("remake"):
+        return 6  # remake 固定 6 步(Studio is_remake)
+    if "anyflow2" in lr or "dwd" in lr or sp == "piflow":
         return 4
     if "lightx2v" in lr or "fasth3" in ck:
-        return 8
+        return 4 if any(t in lr for t in ("4step", "4_step", "4-step")) else 8
     if "pika" in lr or "ref2va" in lr:
         return 6
     if not lr.strip():
+        if ck and "image" not in ck and any(t in ck for t in _BAKED_FAST_CKPT_TAGS):
+            if any(t in ck for t in ("4step", "4_step", "4-step", "anyflow", "pi15")):
+                return 4
+            if any(t in ck for t in ("6step", "6_step", "6-step", "pika", "pdd")):
+                return 6
+            return 8
         return 25  # 無 LoRA 官方配方
     return 0
 
@@ -1956,6 +1993,36 @@ def aspect_from_dims(w: int, h: int) -> str:
 # ---------------------------------------------------------------------------
 # 參數驗證(官方不相容矩陣 → 中文警告;不阻擋,僅預覽顯示)
 # ---------------------------------------------------------------------------
+# 需 sm_120+(RTX 50 系)的量化值(Studio extra_quant_nvfp4_gpu 同集;
+# text=nvfp4 例外:引擎 v0.5.11+ 起 Ampere sm_86+ 可用)
+_NVFP4_ARCH_VALUES = {"dit=nvfp4", "dit=nvfp4a8", "attn=fp4", "attn-dense=fp4",
+                      "attn-sparse=fp4", "text=nvfp4", "text=nvfp4a8"}
+
+
+def _quant_arch_warnings(qvals: list[tuple[str, str]], cc: int) -> list[str]:
+    """量化值 × GPU 架構硬守衛(等價 Studio _audit_extra_cli_args L0,防載入模型後才崩)。
+    qvals = [(來源說明, "<part>=<type>")];cc=0(讀不到)時跳過架構類守衛,:tile 仍查。"""
+    w: list[str] = []
+    for src, raw in qvals:
+        v = str(raw or "").strip().lower()
+        part, _, typ = v.partition("=")
+        if not typ or part not in ("dit", "attn", "attn-dense", "attn-sparse",
+                                   "vae-video-enc", "vae-video-dec", "text"):
+            continue
+        if part == "vae-video-dec" and typ in ("int8:tile", "int4:tile"):
+            w.append(f"--quant {v}({src}): :tile 變體引擎 v0.4.16+ 已移除(現為無縫羽化解碼),傳入會報錯")
+        if cc <= 0:
+            continue
+        if part.startswith("attn") and typ == "fp8" and cc < 89:
+            w.append(f"--quant {v}({src}): FP8 注意力需 sm_89+(RTX 40 系),本機 sm_{cc},引擎會崩潰")
+        if v in ("dit=w4a4", "vae-video-dec=int4") and cc >= 90:
+            w.append(f"--quant {v}({src}): sm_90+ 硬體已移除此路徑,會直接崩潰(請改用 w4a8 / int8)")
+        if v in _NVFP4_ARCH_VALUES and cc < 120:
+            if not (v == "text=nvfp4" and cc >= 86 and _engine_at_least((0, 5, 11))):
+                w.append(f"--quant {v}({src}): NVFP4/FP4 僅支援 sm_120+(RTX 50 系),本機 sm_{cc},會直接崩潰")
+    return w
+
+
 def validate_params(kind: str, params: dict[str, Any]) -> list[str]:
     """回傳警告清單(官方 Incompatible Flags Matrix + 新引擎功能提示)。"""
     cfg = get_config()
@@ -2110,6 +2177,27 @@ def validate_params(kind: str, params: dict[str, Any]) -> list[str]:
                 w.append("Depth 控制素材要「近白遠黑」灰階(R=G=B):引擎不幫你正規化,太灰/太空會控制無力")
             if "gray" in cn_file.lower() and "depth" in ct_low:
                 w.append("Gray 是亮度控制、不是 Depth:做深度控制請用 Depth 權重/素材")
+
+    # --- 量化 × GPU 架構守衛(表單欄位 + 附加參數;防載入後崩,Studio L0 等價) ---
+    qv: list[tuple[str, str]] = []
+    for part, key in (("dit", "dit_quant"), ("attn", "attn_quant"),
+                      ("attn-dense", "attn_dense_quant"), ("attn-sparse", "attn_sparse_quant"),
+                      ("vae-video-enc", "vae_enc_quant"), ("vae-video-dec", "vae_dec_quant"),
+                      ("text", "text_quant")):
+        val = str(_q(p, key, cfg.get(key, "auto")) or "auto").strip().lower()
+        if val and val != "auto":
+            qv.append(("表單", f"{part}={val}"))
+    exq = str(p.get("extra_args") or "").strip()
+    if exq:
+        try:
+            toks = shlex.split(exq, posix=False)
+        except ValueError:
+            toks = []
+        for i, t in enumerate(toks):
+            if str(t).lower() == "--quant" and i + 1 < len(toks):
+                qv.append(("附加參數", str(toks[i + 1])))
+    if qv:
+        w += _quant_arch_warnings(qv, gpu_compute_cap())
 
     # --- 新引擎功能(基準 v0.5.18;實際引擎版本更新時不再誤報) ---
     nf = NEW_ENGINE_FEATURES
