@@ -33,6 +33,7 @@ from kietela import clips as clips_mod
 from kietela import imgedit as imgedit_mod
 from kietela import shots as shots_mod
 from kietela.config import (APP_NAME, APP_VERSION, ASPECTS, AUDIO_CHOICES, DEFAULT_CONFIG,
+                            app_version_live,
                             IMG_MP_CHOICES,
                             IMAGES_DIR, IMGSWAP_DIR, KNOTS_PRESETS, MEDIA_DIR, MP_LADDER, MULTISTEP_SAMPLERS,
                             NEW_ENGINE_FEATURES, OUTPUT_DIR, QUANT_PART_CHOICES,
@@ -442,7 +443,7 @@ def api_status() -> dict[str, Any]:
     cfg = get_config()
     exe_ok = bool(cfg.get("engine_path")) and Path(cfg["engine_path"]).is_file()
     return {
-        "app": APP_NAME, "version": APP_VERSION,
+        "app": APP_NAME, "version": app_version_live(),
         "engine": {"path": cfg.get("engine_path"), "ok": exe_ok, "version": engine.engine_version()},
         "models_dir": cfg.get("models_dir"), "tela_models_dir": cfg.get("tela_models_dir"),
         "imgswap_models": [m.get("id") for m in imgswap.presets()],
@@ -752,7 +753,7 @@ def api_update_config() -> dict[str, Any]:
     cfg = get_config()
     ev, _raw = updater.engine_version()
     return {"app_url": cfg.get("update_app_url", ""), "engine_url": cfg.get("update_engine_url", ""),
-            "app_version": APP_VERSION, "engine_version": ev}
+            "app_version": app_version_live(), "engine_version": ev}
 
 
 @app.get("/api/changelog")

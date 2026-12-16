@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from . import engine
-from .config import APP_VERSION, CACHE_DIR, get_config, update_config
+from .config import APP_VERSION, CACHE_DIR, app_version_live, get_config, update_config
 
 GH_HEADERS = {"User-Agent": "KIETELA-WebUI", "Accept": "application/vnd.github+json"}
 
@@ -68,7 +68,7 @@ def check(target: str, url: str = "") -> dict[str, Any]:
     owner, repo = parse_repo(url)
     if not owner:
         return {"error": "無法從 URL 解析 GitHub 倉庫(例:https://github.com/owner/repo)"}
-    cur = APP_VERSION if target == "app" else engine_version()[0]
+    cur = app_version_live() if target == "app" else engine_version()[0]
     rel: Optional[dict[str, Any]] = None
     try:
         rel = _gh(f"/repos/{owner}/{repo}/releases/latest")

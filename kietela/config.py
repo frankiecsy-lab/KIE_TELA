@@ -10,12 +10,26 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 from pathlib import Path
 from typing import Any
 
 APP_NAME = "kietela"
-APP_VERSION = "0.7.1"
+APP_VERSION = "0.7.2"
+
+
+def app_version_live() -> str:
+    """即時從本檔讀取 APP_VERSION:git pull 更新代碼後,UI 版本膠囊/更新頁不必重啟服務即顯示新版本號。
+    (進程內 APP_VERSION 仍是啟動時版本,佇列/日誌等運行行為不受影響;僅顯示層用此函數。)"""
+    try:
+        m = re.search(r'^APP_VERSION\s*=\s*"([^"]+)"',
+                      Path(__file__).resolve().read_text(encoding="utf-8"), re.M)
+        if m:
+            return m.group(1)
+    except OSError:
+        pass
+    return APP_VERSION
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC_DIR = ROOT / "static"
