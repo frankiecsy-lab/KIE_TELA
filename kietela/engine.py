@@ -217,6 +217,26 @@ def run_engine_cmd(args: list[str], timeout: int = 120, env_extra: dict[str, str
         return f"(error: {exc})"
 
 
+_HELP_FLAGS: dict[str, set[str]] = {}  # engine_exe -> render --help 出現的 flag 集合(Studio _probe_tela_cli_capabilities 等價)
+
+
+def _engine_help_flags() -> set[str]:
+    """探測當前引擎 render --help 支援的 flag(按引擎路徑緩存;探測失敗回空集合=未知)。"""
+    exe = str(engine_exe() or "")
+    if not exe:
+        return set()
+    if exe not in _HELP_FLAGS:
+        out = run_engine_cmd(["render", "--help"], timeout=30)
+        _HELP_FLAGS[exe] = set(re.findall(r"--[a-z][a-z0-9-]+", str(out))) if out and "(error" not in out and "(timeout" not in out else set()
+    return _HELP_FLAGS[exe]
+
+
+def _engine_has_flag(flag: str) -> bool | None:
+    """True/False=探測結論;None=探測失敗(跳過守衛,不誤報)。"""
+    s = _engine_help_flags()
+    return None if not s else (flag in s)
+
+
 def doctor_info(force: bool = False, device: Any = None, models: Any = None) -> dict[str, Any]:
     """tela doctor --json(可選 --device <n> / --models <dir>;官方 CLI)。"""
     now = time.time()
@@ -625,6 +645,9 @@ def _common_flags(params: dict[str, Any], cfg: dict[str, Any], preset_active: bo
     cg = str(_q(params, "cuda_graph", cfg.get("cuda_graph", "")) or "")
     if cg in ("on", "off"):
         flags += ["--cuda-graph", cg]
+    srbr = str(_q(params, "spark_reblock_reuse", cfg.get("spark_reblock_reuse", "")) or "").strip().lower()
+    if srbr in ("on", "off"):
+        flags += ["--spark-reblock-reuse", srbr]
     # --- 參考系統(官方 ref 區) ---
     rc = str(_q(params, "ref_cache", cfg.get("ref_cache", "auto")))
     if rc and rc != "auto":
@@ -2244,6 +2267,9 @@ def validate_params(kind: str, params: dict[str, Any]) -> list[str]:
     pvm = str(_q(p, "preview_mode", cfg.get("preview_mode", "")) or "").strip().lower()
     if pvm in ("taeh3_12", "taeh3_24") and not _engine_at_least((0, 5, 22)):
         w.append(f"⚠ 新引擎:{nf0['preview_taeh3']}")
+    srbr_v = str(_q(p, "spark_reblock_reuse", cfg.get("spark_reblock_reuse", "")) or "").strip().lower()
+    if srbr_v in ("on", "off") and _engine_has_flag("--spark-reblock-reuse") is False:
+        w.append("⚠ 新引擎:當前引擎不支援 --spark-reblock-reuse(較新引擎功能),請留「跟隨默認」")
 
     # --- 新引擎功能(基準 v0.5.18;實際引擎版本更新時不再誤報) ---
     nf = NEW_ENGINE_FEATURES

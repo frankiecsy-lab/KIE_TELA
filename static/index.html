@@ -1107,6 +1107,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
        <label>ref-tokens 後綴(:drop[:sigma]) <input type="text" id="b-rtokensx" placeholder="例:0.5 或 0.5:1.0(留空=默認)" style="width:150px"></label>
        <label>ref-mask<div style="display:flex;gap:6px;align-items:center;margin-top:4px"><input type="text" id="b-rmask" placeholder="遮罩圖/影片路徑 或 off" style="flex:1;min-width:0;margin-top:0"><button class="btn sm" id="b-rmaskpick" title="上傳遮罩" style="flex:0 0 auto">📁</button></div><input type="file" id="b-rmaskinp" accept="image/*,video/*" style="display:none"></label>
        <label>cuda-graph <select id="b-cg"><option value="">(預設)</option><option>auto</option><option>on</option><option>off</option></select></label>
+       <label>Spark 分塊複用<span class="qh" title="🆕--spark-reblock-reuse on|off:Spark 稀疏注意力在相鄰步間複用分塊(reblock)結果,省重聚类開銷(引擎默認 on=快)。長片出現畫面漂移/條紋偽影、或要做有無對比實驗時才改 off;跟隨設置默認=不傳">?</span> <select id="b-srbr"><option value="">跟隨設置默認(on)</option><option value="on">on</option><option value="off">off(除錯)</option></select></label>
        <label>VRAM Budget <select id="b-vram"><option value="auto" selected>auto(引擎判定)</option></select></label>
        <label>pix-fmt <select id="b-pixfmt"><option>yuv420p</option><option>yuv444p</option></select></label>
        <label>附加 CLI 參數 <input type="text" id="b-extra" placeholder="例:--cuda-graph on"></label>
@@ -2466,6 +2467,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
           <div><label>step-cache</label><select id="s-sc"><option value="">(不傳)</option><option>off</option><option>reuse</option><option>tea</option><option>taylor</option></select></div>
           <div><label>encode-cache</label><select id="s-ec"><option value="">(不傳)</option><option>on</option><option>off</option></select></div>
           <div><label>cuda-graph</label><select id="s-cg"><option value="">(預設)</option><option>auto</option><option>on</option><option>off</option></select></div>
+          <div><label>Spark 分塊複用<span class="qh" title="🆕--spark-reblock-reuse 默認值:相鄰步複用 Spark 分塊結果(引擎默認 on=快)。僅長片漂移/偽影除錯時改 off;各頁可單次覆蓋">?</span></label><select id="s-srbr"><option value="">(不傳=引擎 on)</option><option>on</option><option>off</option></select></div>
           <div><label>qkv-chunk</label><select id="s-qkv"><option value="">(預設)</option><option>auto</option><option>off</option></select></div></div>
         <div class="row">
           <div><label>preload-codecs</label><select id="s-pc"><option value="">(預設)</option><option>on</option><option>off</option></select></div>
@@ -8007,7 +8009,7 @@ async function loadSettings(){
   sv("s-vckpt",S.video_checkpoint);sv("s-rckpt",S.ref2va_checkpoint);sv("s-ickpt",S.image_checkpoint);
   sv("s-rmk1",S.remake_checkpoint);sv("s-rmk2",S.remake_checkpoint_edit);
   sv("s-ram",S.ram_budget);sv("s-gpulimit",S.gpu_limit);sv("s-sc",S.step_cache);sv("s-ec",S.encode_cache);
-  sv("s-cg",S.cuda_graph);sv("s-qkv",S.qkv_chunk);sv("s-pc",S.preload_codecs);sv("s-gpu",S.gpu_device);
+  sv("s-cg",S.cuda_graph);sv("s-srbr",S.spark_reblock_reuse);sv("s-qkv",S.qkv_chunk);sv("s-pc",S.preload_codecs);sv("s-gpu",S.gpu_device);
   sv("s-spill",S.spill_dir);sv("s-odir",S.output_dir);sv("s-oname",S.output_name);
   if($("s-ow"))$("s-ow").value=S.overwrite?"1":"0";
   sv("s-srvlisten",S.serve_listen);sv("s-srvport",S.serve_port);sv("s-srvkey",S.serve_api_key);
@@ -8039,7 +8041,7 @@ async function saveSettings(){
     vae_enc_quant:$("s-qvenc").value,vae_dec_quant:$("s-qvdec").value,text_quant:$("s-qtext").value,
     video_checkpoint:t("s-vckpt"),ref2va_checkpoint:t("s-rckpt"),image_checkpoint:t("s-ickpt"),
     remake_checkpoint:t("s-rmk1"),remake_checkpoint_edit:t("s-rmk2"),
-    step_cache:$("s-sc").value,encode_cache:$("s-ec").value,cuda_graph:$("s-cg").value,
+    step_cache:$("s-sc").value,encode_cache:$("s-ec").value,cuda_graph:$("s-cg").value,spark_reblock_reuse:$("s-srbr").value,
     qkv_chunk:$("s-qkv").value,preload_codecs:$("s-pc").value,gpu_limit:$("s-gpulimit").value,
     spill_dir:t("s-spill"),output_dir:t("s-odir"),output_name:t("s-oname"),
     overwrite:$("s-ow").value==="1",
@@ -8525,6 +8527,7 @@ function benchParams(){
   p.text_quant=$("b-textq")?$("b-textq").value:"auto";
   p.refiner_residency=$("b-rr")?$("b-rr").value:"";
   p.preview_mode=$("b-pv")?$("b-pv").value:"";
+  p.spark_reblock_reuse=$("b-srbr")?$("b-srbr").value:"";
   try{benchBeatsAlign()}catch(e){}/* 貼完即按生成:同步補反推,不受 0.6s 防抖影響(已對齊時靜默跳過) */
   p.window_mode=$("b-winmode").value;
   if($("b-winmode").value==="custom"){p.window_frames=parseInt($("b-winframes").value||141);p.window_overlap=parseInt($("b-winoverlap").value||39)}
@@ -8686,7 +8689,7 @@ function benchApplyFields(r){
   $("b-winmode").value=r.winmode||"off";benchWinModeShow();
   $("b-winrope").value="";$("b-winblend").value="";
   $("b-stau").value=r.tau||"";$("b-swarm").value=r.warm||"";$("b-srows").value=r.rows||"";
-  $("b-rcache").value="";$("b-rvlm").value="";$("b-cg").value="";$("b-pixfmt").value="yuv420p";$("b-extra").value="";
+  $("b-rcache").value="";$("b-rvlm").value="";$("b-cg").value="";$("b-srbr").value="";$("b-pixfmt").value="yuv420p";$("b-extra").value="";
   $("b-sampler").value=r.sampler;
   $("b-steps").value=r.steps;$("b-cfg").value=r.cfg;
   $("b-shift").value=r.shift;$("b-knots").value=r.knots;

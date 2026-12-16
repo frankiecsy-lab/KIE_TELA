@@ -2,6 +2,15 @@
 
 版本規則:功能 = 次版本,修復 = 修訂號。每次 GitHub Release 同步更新本檔。
 
+## v0.5.2(2026-12-16)
+
+### 新增
+- `--spark-reblock-reuse`(引擎 0.5.22 功能,逐項 flag diff 新發現):相鄰步複用 Spark 分塊結果提速,默認 on 不傳;測試台「高級」與系統設置新增控件(漂移/偽影除錯時才關)
+- 引擎能力探測 `_engine_has_flag()`(官方 Studio `_probe_tela_cli_capabilities` 等價):跑一次 `render --help` 緩存,新 flag 守衛不再依賴版本號猜測(後續 extend/dub/guidance 守衛共用)
+
+### 核對結論(引擎 0.5.22 全 flag × KIETELA diff)
+- 已接 82 flag;未接仅剩:`--extend --dub --guidance --slg --metadata --from --dial`(需 UI,排第二/三波)、`--offline`/quantize 進階(附加參數/終端模式可用)
+
 ## v0.5.1(2026-12-16)
 
 ### 新增(測試台為主戰場)

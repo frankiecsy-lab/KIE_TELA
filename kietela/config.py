@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "kietela"
-APP_VERSION = "0.5.1"
+APP_VERSION = "0.5.2"
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC_DIR = ROOT / "static"
@@ -261,6 +261,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "spark": "auto",           # auto→--spark on(v0.2 實測預設);""=不傳(交給 preset/引擎)
     "ref_cache": "auto",
     "cuda_graph": "",
+    "spark_reblock_reuse": "",  # ""=不傳(引擎默認 on);off=--spark-reblock-reuse off(Spark 分塊複用,漂移時關)
     "diff_diffusion": "",
     "qkv_chunk": "auto",
     "encode_cache": "",
