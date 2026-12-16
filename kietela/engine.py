@@ -334,6 +334,14 @@ def snap_frames(seconds: float) -> int:
     return 17 * k + 5
 
 
+def snap_locked_span(frames: int) -> int:
+    """無縫續拍(--extend)音畫鎖定時的引擎硬性幀格:span 長度必須 ∈ 39+51k
+    (39, 90, 141, 192, …;0.5.22 實測錯誤 "locked audio+video span requires length 39 + 51k")。
+    取最近格點,下限 39。開 :no-audio 或 :soft 時不受此限(仍用 snap_frames 的 17k+5)。"""
+    k = max(0, int(round((int(frames) - 39) / 51.0)))
+    return 39 + 51 * k
+
+
 def probe_video_frames(path: str) -> int:
     """Guide 引擎可用幀數。實測(2026-12-13):引擎以 24fps 取樣 guide——
     30fps/300 幀的 10.0s 片,引擎報 "guide has 240 frames"(=10×24)。
@@ -1260,6 +1268,12 @@ def build_video_cmd(params: dict[str, Any], prompt_file: str, neg_file: str,
     mp = _num(_q(params, "megapixels", cfg.get("default_mp")), float, 0.98)
     seconds = _num(_q(params, "seconds", cfg.get("default_seconds")), float, 5.0)
     frames = int(_num(params.get("frames"), int, 0)) or snap_frames(seconds)
+    # 無縫續拍 + 音畫鎖定(未開 :no-audio/:soft;二采/重繪會自動 :soft):
+    # 引擎 0.5.22 硬性要求 --frames ∈ 39+51k,自動對齊最近格點(守衛會提示實際幀數)
+    if (str(_q(params, "src_mode", "") or "").strip().lower() == "extend"
+            and not params.get("extend_no_audio")
+            and not (params.get("extend_soft") or params.get("canvas_path") or params.get("latent_upscaler"))):
+        frames = snap_locked_span(frames)
     preset = _preset_name(params, cfg)
     preset_active = bool(preset)
 
@@ -2323,6 +2337,13 @@ def validate_params(kind: str, params: dict[str, Any]) -> list[str]:
             w.append("自訂分窗與 --extend 同用會被引擎拒絕:續拍請改用「單次直出」或留引擎默認")
         if (p.get("canvas_path") or p.get("latent_upscaler")) and not p.get("extend_soft"):
             w.append("續拍 + 二采/重繪:已自動改用軟掩碼(:soft,引擎硬性要求)")
+        # 音畫鎖定(未開 :no-audio/:soft):引擎 0.5.22 要求 --frames ∈ 39+51k,build_video_cmd 會自動對齊,這裡告知實際值
+        if vids and not p.get("extend_no_audio") and not (p.get("extend_soft") or p.get("canvas_path") or p.get("latent_upscaler")):
+            fr0 = int(_num(p.get("frames"), int, 0)) or snap_frames(_num(_q(p, "seconds", cfg.get("default_seconds")), float, 5.0))
+            if (fr0 - 39) % 51:
+                _fs = snap_locked_span(fr0)
+                w.append(f"⚠ 續拍音畫鎖定:引擎要求時長落在 39+51k 幀格(39/90/141/192… 幀),已自動對齊至 {_fs} 幀(≈{_fs/24.8:.1f} 秒);"
+                         "需精確時長請開「接續音軌:不接續(:no-audio)」或「軟掩碼(:soft)」")
         if str(p.get("first_frame") or p.get("last_frame") or "").strip():
             w.append("--extend 已從前段末幀續拍,與首/尾幀指定語義衝突,請移除首尾幀")
     elif sm == "dub":
