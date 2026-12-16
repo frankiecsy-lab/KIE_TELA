@@ -29,7 +29,6 @@ nav button{background:transparent;border:1px solid transparent;color:var(--muted
 nav button:hover{color:var(--text);background:var(--panel2)}
 nav button.on{color:#fff;background:linear-gradient(90deg,rgba(110,168,254,.18),rgba(139,92,246,.18));border-color:var(--border)}
 main{padding:18px 20px;max-width:1380px;margin:0 auto}
-main.wide{max-width:none}
 .tab{display:none}.tab.on{display:block}
 .grid2{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:14px}
 @media(max-width:1000px){.grid2{grid-template-columns:1fr}}
@@ -590,7 +589,6 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
   </div>
 </header>
 <nav>
-  <button data-tab="gen">⚡ 生成</button>
   <button data-tab="director">🎬 導演台</button>
   <button data-tab="lib">🗂 媒體庫</button>
   <button data-tab="repo">🎒 個人倉庫</button>
@@ -607,7 +605,9 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
 </section>
 
 <!-- ================= 生成 ================= -->
-<section class="tab on" id="tab-gen">
+<!-- 生成頁已停用(2026-12-16 用戶指示:主入口=測試台)。導航已移除、啟動不再落地此頁;
+     DOM 保留因後台 JS(還原參數/重跑/提示詞带入等深流程)仍引用 f-* 控件,物理刪除需逐引用清理。 -->
+<section class="tab" id="tab-gen">
   <div class="seg" style="margin-bottom:10px" id="modeSeg">
     <button data-mode="video" class="on">影片(文生/首尾幀/多參考/分鏡)</button>
     <button data-mode="image">靜態圖(H3-Image)</button>
@@ -1025,7 +1025,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
 
 <!-- ================= 终端(已移至系統設置 › 終端面板) ================= -->
 
-<section class="tab" id="tab-bench">
+<section class="tab on" id="tab-bench">
  <div class="benchwrap">
   <div class="benchmain">
    <div style="margin-bottom:10px">
@@ -3333,7 +3333,7 @@ function goTab(t){
   if(t==="sys"||t==="serve"||t==="mcp"||t==="assets"||t==="term"){window.__setWant=t;goTab("settings");return}  /* 舊分頁 → 系統設置面板 */
   if(!$("tab-"+t))return;
   currentTab=t;
-  try{document.querySelector("main").classList.toggle("wide",t==="bench")}catch(e){}
+  try{document.querySelector("main").classList.remove("wide")}catch(e){}/* 生成頁停用後無全寬頁(12/16 指示:測試台與其他頁同寬) */
   saveMe({tab:t});
   try{localStorage.ktTab=t;history.replaceState(null,"","#"+t)}catch(e){}
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x.dataset.tab===t));
@@ -10383,7 +10383,8 @@ const LEGACY_TABS=["sys","serve","mcp","assets"];  /* 舊分頁已併入系統�
 function tabExists(t){return LEGACY_TABS.includes(t)||!!$("tab-"+t)}
 window.addEventListener("hashchange",()=>{
   const t=(location.hash||"").replace(/^#/,"");
-  if(t&&t!==currentTab&&tabExists(t))goTab(t);
+  const t2=(t==="gen")?"bench":t;/* 生成頁已停用 */
+  if(t2&&t2!==currentTab&&tabExists(t2))goTab(t2);
 });
 async function bootApp(){
   try{await loadMe()}catch(e){}
@@ -10392,7 +10393,8 @@ async function bootApp(){
   catch(e){toast("初始化失敗:"+e.message,true)}
   setTimeout(verNewCheck,4000);
   try{ /* F5 還原分頁:hash 優先,其次用戶設置(DB)中的上次分頁,再次 localStorage */
-    const t=(location.hash||"").replace(/^#/,"")||ME.tab||localStorage.ktTab||"gen";
+    const t0=(location.hash||"").replace(/^#/,"")||ME.tab||localStorage.ktTab||"bench";
+    const t=(t0==="gen")?"bench":t0;/* 生成頁已停用:舊記憶/舊書籤一律落到測試台 */
     if(t!==currentTab&&tabExists(t))goTab(t);
   }catch(e){}
   try{ /* 工具台還原發生在登入前(無權證),清單要在 auth 就緒後補載一次 */
