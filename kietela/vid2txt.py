@@ -54,15 +54,18 @@ def probe_video(src: str | Path) -> dict[str, Any]:
     p = Path(str(src))
     if not p.is_file():
         raise RuntimeError(f"找不到影片: {p}")
-    out = subprocess.run(
+    cp = subprocess.run(
         [_ff("ffprobe.exe" if __import__("os").name == "nt" else "ffprobe"), "-v", "error",
          "-show_entries", "stream=codec_type,width,height,r_frame_rate,nb_frames:format=duration",
          "-of", "json", str(p)],
         capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    ).stdout
-    j = json.loads(out or "{}")
+    )
+    j = json.loads(cp.stdout or "{}")
     streams = j.get("streams") or []
     v = next((s for s in streams if s.get("codec_type") == "video"), {})
+    if cp.returncode != 0 or not v.get("width"):
+        # 不可靜默回 0/預設值捏造規格(非影片檔曾被當「成功」回 w=0/aspect=16:9):報錯讓呼叫端收到 400
+        raise RuntimeError(f"無法解析影片規格(檔案可能不是影片或已損壞): {p.name}")
     a = next((s for s in streams if s.get("codec_type") == "audio"), None)
     dur = float((j.get("format") or {}).get("duration") or 0)
     fps_s = str(v.get("r_frame_rate") or "24.8")

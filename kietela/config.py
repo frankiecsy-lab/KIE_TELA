@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "kietela"
-APP_VERSION = "0.7.2"
+APP_VERSION = "0.7.3"
 
 
 def app_version_live() -> str:

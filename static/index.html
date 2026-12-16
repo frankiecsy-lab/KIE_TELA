@@ -6654,7 +6654,7 @@ async function swRoleFile(inp){if(!inp.files.length)return;
 async function ktProbeAudio(S){S.hasAudio=null;const p=(S.vid&&S.vid.path)||"";if(!p)return;
   try{const r=await post("/api/vid2txt/probe",{video_path:p});
     if(!S.vid||String(S.vid.path||"")!==p)return;/* 探測期間換了片:作廢,以新片為準 */
-    S.hasAudio=!!r.has_audio;
+    S.hasAudio=!!(r.video&&r.video.has_audio);/* 後端結構是 {video:{has_audio}} 巢狀(app.py /api/vid2txt/probe);讀頂層會恆 undefined→全部誤判無音軌 */
     if(S.hasAudio===false){const u=String(S.vid.url||p);
       toast((/(^|\/)swaps\//.test(u)?"⚠ 這看起來是換人成片(再當原片會幾乎零變化),":"⚠ 此原影片沒有音軌,")+"成片不會帶聲音;嘴型同步條款仍會寫入提示詞",true)}}
   catch(e){}}

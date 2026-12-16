@@ -1270,7 +1270,12 @@ def build_video_cmd(params: dict[str, Any], prompt_file: str, neg_file: str,
     frames = int(_num(params.get("frames"), int, 0)) or snap_frames(seconds)
     # 無縫續拍 + 音畫鎖定(未開 :no-audio/:soft;二采/重繪會自動 :soft):
     # 引擎 0.5.22 硬性要求 --frames ∈ 39+51k,自動對齊最近格點(守衛會提示實際幀數)
-    if (str(_q(params, "src_mode", "") or "").strip().lower() == "extend"
+    # 僅在真有前段影片(即會發出 --extend)時才鎖格——與 validate_params 的守衛對稱,
+    # 否則空清單的普通生成會被無聲改成 39+51k 格點(5s→141 幀)且無任何說明
+    _ext_vids = [str(v).strip() for v in (params.get("extend_videos") or []) if str(v).strip()]
+    if not _ext_vids and str(params.get("extend_video") or "").strip():
+        _ext_vids = [str(params.get("extend_video")).strip()]
+    if (_ext_vids and str(_q(params, "src_mode", "") or "").strip().lower() == "extend"
             and not params.get("extend_no_audio")
             and not (params.get("extend_soft") or params.get("canvas_path") or params.get("latent_upscaler"))):
         frames = snap_locked_span(frames)
