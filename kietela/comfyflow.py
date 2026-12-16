@@ -423,6 +423,13 @@ def workflow_meta(doc: dict[str, Any]) -> dict[str, Any]:
             presets.append({"name": str(it.get("name") or it["file"])[:40],
                             "file": str(it["file"]), "strength": float(it.get("strength") or 0),
                             "note": str(it.get("note") or "")})
+    # 通用參數預設(如「畫質 25 步 / 快速 4 步」):一組 name→{參數id:值},UI 一鍵切換
+    pps = []
+    for it in (meta.get("param_presets") or []):
+        if isinstance(it, dict) and it.get("name") and isinstance(it.get("values"), dict) and it["values"]:
+            pps.append({"name": str(it["name"])[:40],
+                        "values": {str(k): v for k, v in it["values"].items()},
+                        "note": str(it.get("note") or "")})
     return {
         "label": str(meta.get("label") or ""),
         "notes": [str(x) for x in (meta.get("notes") or []) if str(x).strip()],
@@ -434,6 +441,7 @@ def workflow_meta(doc: dict[str, Any]) -> dict[str, Any]:
             "file_widget": str(ls.get("file_widget") or "lora_name"),
             "presets": presets,
         } if presets else {},
+        "param_presets": pps,
     }
 
 

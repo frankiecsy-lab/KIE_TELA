@@ -279,6 +279,7 @@ ok("res_2s" in mcp_mod.GEN_VIDEO_SCHEMA["properties"]["sampler"]["enum"], "mcp: 
 # ---------------------------------------------------------------- 12. 尺寸工具
 ok(engine.compute_size("16:9", 0.98) == "1312x736", f"size: 0.98MP 16:9 = {engine.compute_size('16:9', 0.98)}")
 ok(engine.snap_frames(5) == 124 and engine.snap_frames(1) == 22, "frames: 17k+5 對齊(5s→124)")
-ok(len(NEW_ENGINE_FEATURES) == 10, "config: 新引擎功能 10 項")
+ok(len(NEW_ENGINE_FEATURES) == 11 and "latent_upscaler" in NEW_ENGINE_FEATURES and "controlnet" in NEW_ENGINE_FEATURES,
+   f"config: 新引擎功能清單({len(NEW_ENGINE_FEATURES)} 項,含 latent_upscaler/controlnet)")
 
 print(f"\n全部通過:{PASS} 項斷言 ✅")

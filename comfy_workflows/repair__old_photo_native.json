@@ -116,7 +116,7 @@
    "title": "LoRA · Lightning 4 步",
    "widgets_values": [
     "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
-    1.0
+    0.0
    ],
    "inputs": [
     {
@@ -341,8 +341,8 @@
    "widgets_values": [
     123,
     "randomize",
-    4,
-    1.0,
+    25,
+    3.5,
     "euler_ancestral",
     "beta57",
     0.9
@@ -688,10 +688,11 @@
    "color_mode": "keep",
    "color_note": "三种颜色模式可选：① 原色(只修损伤,下载后做 LAB 色彩回接,实测 RGB 均值与原片几乎一致) ② 黑白(纯灰阶,保留原片明暗) ③ AI 调色(模型重建自然色,适合褪色/泛黄)。本工作流默认: 原色。",
    "notes": [
-    "Qwen-Image-Edit-2511 INT8 + Lightning 4 步 LoRA；原生节点，无需第三方节点包",
-    "denoise 0.9 才清得掉裂痕（0.55 几乎无效）",
-    "VAE: qwen_image_vae.safetensors；CLIP: qwen_2.5_vl_7b_fp8_scaled（type=qwen_image）",
-    "可搭配細節增強 LoRA(節點「LoRA · 細節增強」,預設 URP_10 @0.35);膠感重可調高到 0.5~0.7,或換 qwen_image_edit_2511_upscale"
+    "Qwen-Image-Edit-2511 INT8;原生節點,無需第三方節點包",
+    "默認=高畫質 25 步(關 Lightning):實測皮膚有真實毛孔/髮絲;快速 4 步偏膠,可在「畫質模式」一鍵切換",
+    "denoise 0.9 才清得掉裂痕(0.55 幾乎無效);提高 megapixels 對皮膚細節無幫助(實測 1MP≈2MP)",
+    "VAE: qwen_image_vae.safetensors;CLIP: qwen_2.5_vl_7b_fp8_scaled(type=qwen_image)",
+    "細節增強 LoRA(節點「LoRA · 細節增強」,URP_10 @0.35)可疊加,但膠感主要靠畫質模式解決"
    ],
    "requires": {
     "diffusion_models": [
@@ -744,7 +745,27 @@
       "note": "自訂"
      }
     ]
-   }
+   },
+   "param_presets": [
+    {
+     "name": "高畫質(25步·真細節)",
+     "values": {
+      "4:strength_model": 0.0,
+      "10:steps": 25,
+      "10:cfg": 3.5
+     },
+     "note": "約 45 秒/張。實測皮膚有毛孔/髮絲;默認即是這檔"
+    },
+    {
+     "name": "快速(4步 Lightning)",
+     "values": {
+      "4:strength_model": 1.0,
+      "10:steps": 4,
+      "10:cfg": 1.0
+     },
+     "note": "約 15 秒/張。速度快但皮膚偏膠(蒸餾模型天生平滑)"
+    }
+   ]
   }
  },
  "version": 0.4

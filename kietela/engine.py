@@ -781,14 +781,32 @@ def _auto_split_latent_steps(total: int) -> tuple[int, int]:
     return max(1, t - s2), s2
 
 
+def _infer_default_total_steps(params: dict[str, Any]) -> int:
+    """steps 留空時按 LoRA 家族推總步數(對齊 Studio _infer_default_total_steps,僅供 split 自動拆分)。"""
+    loras = params.get("loras") or []
+    lr = " ".join(str(x.get("path") if isinstance(x, dict) else x) for x in loras).lower()
+    ck = str(params.get("checkpoint") or "").lower()
+    if "anyflow2" in lr or "dwd" in lr:
+        return 4
+    if "lightx2v" in lr or "fasth3" in ck:
+        return 8
+    if "pika" in lr or "ref2va" in lr:
+        return 6
+    if not lr.strip():
+        return 25  # 無 LoRA 官方配方
+    return 0
+
+
 def _latent_total_steps(params: dict[str, Any]) -> int:
-    """推斷二采一段+二段的總步數:knots 節點數優先,其次 --steps(源碼 inferred_total 等價)。"""
+    """推斷二采一段+二段的總步數:knots 節點數優先,其次 --steps,再按 LoRA 家族推斷
+    (源碼 inferred_total 等價:eff_steps 為空時回退 default_total_steps)。"""
     knots = str(params.get("knots") or "").strip()
     if knots:
         k = len([x for x in knots.split(",") if x.strip()]) - 1
         if k >= 2:
             return k
-    return int(_num(params.get("steps"), int, 0))
+    s = int(_num(params.get("steps"), int, 0))
+    return s if s > 0 else _infer_default_total_steps(params)
 
 
 def _latent_base(raw: str, scan: list[dict[str, Any]] | None = None) -> str:

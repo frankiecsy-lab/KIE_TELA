@@ -129,12 +129,15 @@ details .inner{padding:2px 13px 12px}
 .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:13px}
 .hcard{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
 .hcard img,.hcard video{width:100%;aspect-ratio:16/9;background:#000;object-fit:contain;display:block}
-/* 作品庫縮圖顯示比例(右上角切換)。預設「自動」= 單格固定 16:9 框、contain(不出黑邊裁切);
+/* 媒體庫縮圖顯示比例(右上角切換)。預設「自動」= 單格固定 16:9 框、contain(不出黑邊裁切);
    橫向優先 = 16:9;直向優先 = 9:16;正方形 = 1:1 且 object-fit:cover(裁掉多餘)。 */
 #lib-grid[data-aspect="auto"] .hcard img,#lib-grid[data-aspect="auto"] .hcard video{aspect-ratio:16/9;object-fit:contain}
 #lib-grid[data-aspect="land"] .hcard img,#lib-grid[data-aspect="land"] .hcard video{aspect-ratio:16/9;object-fit:cover}
 #lib-grid[data-aspect="port"] .hcard img,#lib-grid[data-aspect="port"] .hcard video{aspect-ratio:9/16;object-fit:cover}
 #lib-grid[data-aspect="square"] .hcard img,#lib-grid[data-aspect="square"] .hcard video{aspect-ratio:1/1;object-fit:cover}
+/* 原生全屏一律完整顯示:網格卡(直向/正方形優先的 cover+aspect-ratio)與 .rmvid 等作者樣式優先於 UA 全屏默認,
+   會把豎屏視頻全屏時上下裁掉;:fullscreen 時強制 contain + 自然比例,由 UA 決定 100vw/100vh 尺寸 */
+video:fullscreen,video:-webkit-full-screen{object-fit:contain!important;aspect-ratio:auto!important;width:100%!important;height:100%!important}
 /* 直向優先時卡片本身也變窄(避免整頁都超高大卡) */
 #lib-grid[data-aspect="port"]{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
 
@@ -396,7 +399,7 @@ body.cmpLock{overflow:hidden;height:100vh}
 .sscv video{width:100%;display:block;max-height:190px;background:#000}
 .sscinfo{padding:5px 7px;border-top:1px solid var(--border)}
 .sscard.loop-on{outline:1.5px solid var(--accent)}
-/* 作品庫下載欄 */
+/* 媒體庫下載欄 */
 .lib-dlbar{border:1px solid var(--border);background:var(--panel2);border-radius:10px;padding:10px 12px;margin-bottom:12px}
 .toolitem:hover{border-color:var(--accent)}
 .toolitem.on{border-color:var(--accent);color:var(--accent);font-weight:700;background:var(--panel)}
@@ -589,7 +592,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
 <nav>
   <button data-tab="gen">⚡ 生成</button>
   <button data-tab="director">🎬 導演台</button>
-  <button data-tab="lib">🗂 作品庫</button>
+  <button data-tab="lib">🗂 媒體庫</button>
   <button data-tab="repo">🎒 個人倉庫</button>
   <button data-tab="bench">⚗ 測試台</button>
   <button data-tab="tools">🧰 工具台</button>
@@ -600,7 +603,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
 <!-- ================= 導演台(佔位) ================= -->
 <section class="tab" id="tab-director">
   <div class="card"><h3><span class="dot"></span>導演台</h3>
-    <p class="meta">導演台 — 多鏡頭調度與成片時間軸(即將推出);此頁為佔位,功能開發中。「生成」頁仍可在作品庫「→ 重跑」、提示詞庫「已帶入」與 RefMod「到生成頁使用」等处到達。</p></div>
+    <p class="meta">導演台 — 多鏡頭調度與成片時間軸(即將推出);此頁為佔位,功能開發中。「生成」頁仍可在媒體庫「→ 重跑」、提示詞庫「已帶入」與 RefMod「到生成頁使用」等处到達。</p></div>
 </section>
 
 <!-- ================= 生成 ================= -->
@@ -889,10 +892,10 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
     </div>
   </div>
 </section>
-<!-- ================= 作品庫 ================= -->
+<!-- ================= 媒體庫 ================= -->
 <section class="tab" id="tab-lib">
   <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
-    <h3 style="font-size:calc(15px * var(--fsc,1))">作品庫 <span class="muted" id="lib-count" style="font-size:calc(12.5px * var(--fsc,1))"></span></h3>
+    <h3 style="font-size:calc(15px * var(--fsc,1))">媒體庫 <span class="muted" id="lib-count" style="font-size:calc(12.5px * var(--fsc,1))"></span></h3>
     <div class="seg" id="libFilter">
       <button data-k="all" class="on">全部</button><button data-k="video">影片</button>
       <button data-k="image">圖片</button><button data-k="swap">替換</button>
@@ -902,7 +905,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
       <button data-k="clips">裁切</button>
       <button data-k="edits">圖片編輯</button>
       <button data-k="upscale">放大</button><button data-k="depth">深度</button></div>
-    <div class="seg" id="libAspect" style="gap:4px" title="作品庫縮圖顯示比例:自動(依檔案方向)、橫向、直向、正方形(裁切多餘)">
+    <div class="seg" id="libAspect" style="gap:4px" title="媒體庫縮圖顯示比例:自動(依檔案方向)、橫向、直向、正方形(裁切多餘)">
       <button data-a="auto" onclick="libAspectSet('auto')">🖼 自動</button>
       <button data-a="land" onclick="libAspectSet('land')">▭ 橫向</button>
       <button data-a="port" onclick="libAspectSet('port')">▯ 直向</button>
@@ -1031,7 +1034,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
    <div class="card fold" id="b-1m"><h3><span class="dot"></span>參考媒體(有參考自動 REF2VA · 清空自動 FL2VA)</h3>
      <div class="drop" id="b-dz" onclick="$('b-file').click()">拖放或點擊上傳 參考圖/影片/音訊(最多 9 圖 / 16 影片 / 16 音訊;自動標記 &lt;Picture N&gt;/&lt;Video N&gt;/&lt;Audio N&gt;,點標籤插入提示詞;拖曳卡片或 ◀▶ 調序;右下角圓形徽章=保留/音色級別(提示詞優化會跟從);卡片下方 MP 輸入框=參考解析度,0=自動、0.23 只借動作/鏡頭、0.92 完整外貌)</div>
      <input type="file" id="b-file" multiple accept="image/*,video/*,audio/*" style="display:none" onchange="benchUploadRefs(this.files)">
-     <div style="margin-top:8px"><button class="btn sm" id="b-ml-open" onclick="openMediaLib(benchPickRef)" title="從作品庫/媒體庫挑選既有素材加入參考媒體:支援資料夾 / 類型(含音訊)/ 排序 / 網格清單篩選;按「✔ 加入參考」可連續多選,完成後關閉">📂 從作品庫導入…</button></div>
+     <div style="margin-top:8px"><button class="btn sm" id="b-ml-open" onclick="openMediaLib(benchPickRef)" title="從媒體庫挑選既有素材加入參考媒體:支援資料夾 / 類型(含音訊)/ 排序 / 網格清單篩選;按「✔ 加入參考」可連續多選,完成後關閉">📂 從媒體庫導入…</button></div>
      <div class="items" id="slot-bench_refs" style="margin-top:8px"></div>
      <div style="display:flex;align-items:center;gap:10px;margin-top:12px;border-top:1px solid var(--border);padding-top:10px">
        <b style="font-size:calc(13px * var(--fsc,1))">RefMod(可重用主體 latent;name[:strength[:copies]])</b>
@@ -1131,15 +1134,15 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
        <button class="btn" id="bf-save">💾 儲存為工作流</button>
        <button class="btn primary" id="bf-update" style="display:none" title="將當前參數快照覆蓋保存到已選中的自訂工作流">💾 保存工作流</button>
      </div></div>
-   <div class="card fold" id="b-4s" style="margin:0"><h3><span class="dot"></span>二采與超分(可選)<button type="button" class="btn sm" id="bl-reset" title="把二采所有欄位還原為實測默認值" onclick="event.stopPropagation();benchLatentResetDefaults()" style="float:right;margin-top:-2px">↺ 還原默認</button></h3>
-     <label style="display:flex;align-items:center;gap:7px;font-weight:600;cursor:pointer"><input type="checkbox" id="bl-on"> 潛空間二采 SelfLift <span class="qh" title="解碼前在 latent 層放大(默認×2)並做第二遍採樣,讓模型「長出」新細節(紋理/髮絲/布料),3D-Conv 對整個 latent 體積操作、動態連貫。需引擎 v0.5.20+;與故事板連拍互斥。實測建議(同種子 A/B):refine=同模型精修(默認:畫質最佳、零身份漂移,~9 分);upscale_only=純直放不重採樣(最快 ~3 分、零漂移、畫質略遜);split=換模型兩段去噪(σ0.5:會飄臉,不建議)。">?</span></label>
+   <div class="card fold" id="b-4s" style="margin:0"><h3><span class="dot"></span>二采與超分(可選)<button type="button" class="btn sm" id="bl-reset" title="把二采所有欄位還原為官方默認值(split · 自動拆分 · ×2)" onclick="event.stopPropagation();benchLatentResetDefaults()" style="float:right;margin-top:-2px">↺ 還原默認</button></h3>
+     <label style="display:flex;align-items:center;gap:7px;font-weight:600;cursor:pointer"><input type="checkbox" id="bl-on"> 潛空間二采 SelfLift <span class="qh" title="解碼前在 latent 層放大(默認×2)並做第二遍採樣。模式語義與默認值完全對齊官方 TELA Studio:split=換模型兩段去噪(官方默認,步數留空自動對齊)、refine=同模型精修(denoise 官方默認 0.45)、upscale_only=純直放不重採樣。需引擎 v0.5.20+;split 與故事板連拍、自訂分窗互斥。12/16 實測(8步蒸餾配方):refine@0.45 會起 16px 格紋,@0.25 明顯減輕;upscale_only 無格紋但也無可分辨新細節;split 人物片飄臉。官方 INT4+w4a8+Pika 配方則相反:refine@0.45 零格紋且真細節 +19%(內建「官方 Studio 二采」家族即此組合)——格紋是 8 步蒸餾 int8 底座特有的交互產物。">?</span></label>
      <div class="bgrid" id="bl-grid" style="display:none;margin-top:9px">
        <label>二采模型 <select id="bl-model" title="3D-Conv v1=官方原版(自然通用);LMS v0.1=銳度增強微調版;二選一"></select></label>
-       <label>模式 <span class="qh" title="實測排名(同種子、同 prompt、GPU 空閒):refine(默認)=畫質冠軍,織紋/皮膚真再生最清晰、零身份漂移,564s;upscale_only=速度冠軍,184s、零漂移、邊緣同為頂尖但真再生略遜;split σ0.5=會飄臉(MAE21)不建議。">?</span><select id="bl-mode"><option value="refine" selected>refine(同模型精修 · 默認)</option><option value="upscale_only">upscale_only(純放大 · 最快)</option><option value="split">split(換模型二采)</option></select></label>
-       <label id="bl-s1w">一段步數 S1 <span class="qh" title="實測建議留空 = 自動拆分(25步→17+8)。">?</span><input type="number" id="bl-s1" min="1" placeholder="留空 = 自動拆分"></label>
-       <label id="bl-s2w">二段步數 S2 <span class="qh" title="實測建議留空 = 自動拆分(25步→17+8)。">?</span><input type="number" id="bl-s2" min="1" placeholder="留空 = 自動拆分"></label>
+       <label>模式 <span class="qh" title="官方默認=split(S1+S2 自動對齊總步數)。12/16 六檔實測(8步 Acc 配方、同種子):refine@0.45 格紋 0.78(最差)、refine@0.25 0.33、split@σ0.5 0.52 且飄臉、LMS@0.45 0.85、upscale_only 0.15(=基線,無格紋)。低步數蒸餾配方建議關二采或仅用 upscale_only 交大檔;25 步級配方 refine@0.45 才有官方設計的意義(重建步數=ceil(步數×denoise),至少 4 步)。">?</span><select id="bl-mode"><option value="split" selected>split(換模型二采 · 官方默認)</option><option value="refine">refine(同模型精修)</option><option value="upscale_only">upscale_only(純放大 · 最快)</option></select></label>
+       <label id="bl-s1w">一段步數 S1 <span class="qh" title="留空 = 自動對齊總步數(官方表:8步→6+2、25步→17+8)。S1、S2 都填時,S1+S2 必須等於總步數,否則官方視為衝突。">?</span><input type="number" id="bl-s1" min="1" placeholder="留空 = 自動拆分"></label>
+       <label id="bl-s2w">二段步數 S2 <span class="qh" title="留空 = 自動對齊總步數(官方表:8步→6+2、25步→17+8)。S1、S2 都填時,S1+S2 必須等於總步數,否則官方視為衝突。">?</span><input type="number" id="bl-s2" min="1" placeholder="留空 = 自動拆分"></label>
        <label id="bl-sigw">分界噪訊 σ <span class="qh" title="實測建議 0.5(僅 split 生效)。留空=引擎默認≈0.05 會美肌化;0.3 不足;0.7 無額外收益。">?</span><input type="number" id="bl-sigma" min="0" max="1" step="0.05" value="0.5" placeholder="留空 = 引擎默認"></label>
-       <label id="bl-dnw" style="display:none">精修強度 denoise <span class="qh" title="實測建議 0.45(默認):畫質最佳且零身份漂移。調高更激進但可能偏離原圖,調低接近純放大。">?</span><input type="number" id="bl-denoise" min="0" max="1" step="0.05" value="0.45"></label>
+       <label id="bl-dnw" style="display:none">精修強度 denoise <span class="qh" title="官方默認 0.45(為高步數配方設計:25步→12步重建)。注意:8 步級蒸餾配方重建段恆為 4 步,0.45 實測起格明顯;欲在該配方用 refine 建議 0.25(格紋降至約四成)。官方 INT4 底座配方(「官方 Studio 二采」家族)0.45 實測無格紋,可放心用默認值。">?</span><input type="number" id="bl-denoise" min="0" max="1" step="0.05" value="0.45"></label>
        <label>放大倍率 <span class="qh" title="實測建議 2×;3×/4× 逼近 4K,VRAM/時間成本急升。">?</span><select id="bl-scale"><option value="2" selected>2×(默認)</option><option value="1.5">1.5×</option><option value="3">3×</option><option value="4">4×</option><option value="size">指定目標解析度…</option></select></label>
        <label id="bl-sizew" style="display:none">目標解析度 WxH <input type="text" id="bl-size" placeholder="如 1920x1088(寬高須為 32 倍數)"></label>
      </div>
@@ -1172,7 +1175,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
          <button class="btn sm" id="bo-detail">ℹ️ 詳細</button>
          <button class="btn sm" id="bo-folder">📂 開資料夾</button>
-         <button class="btn sm" id="bo-lib">→ 作品庫</button>
+         <button class="btn sm" id="bo-lib">→ 媒體庫</button>
        </div>
      </div>
      <div class="dsec" style="margin-top:10px">本次會話成品</div>
@@ -1203,7 +1206,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
         </div>
         <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
           <button class="btn sm" id="cfw-open">⬇ 大圖</button>
-          <button class="btn sm" onclick="goTab('lib');libKind='comfy';document.querySelectorAll('#libFilter button').forEach(x=>x.classList.toggle('on',x.dataset.k==='comfy'));loadGallery()">→ 作品庫</button>
+          <button class="btn sm" onclick="goTab('lib');libKind='comfy';document.querySelectorAll('#libFilter button').forEach(x=>x.classList.toggle('on',x.dataset.k==='comfy'));loadGallery()">→ 媒體庫</button>
         </div>
       </div>
       <p class="meta" style="margin-bottom:10px">把圖片送進 Comfy 的修復工作流(老照片去噪 / 刮痕修補 / 人臉還原 / 上色)。工作流放在專案的 <span class="tmono">comfy_workflows/</span>,每支 <span class="tmono">.json</span> 一個功能;下面所有欄位都是從工作流自動解析出來的節點參數。</p>
@@ -1237,10 +1240,17 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
           <span class="meta" id="cfw-lora-note"></span>
         </div>
       </div>
+      <div id="cfw-quality" style="display:none;margin:10px 0 0;padding:10px 12px;border:1px solid var(--border);border-radius:8px">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <b style="font-size:calc(12.5px * var(--fsc,1))">🎚 畫質模式<span class="qh" title="快速 = 4 步 Lightning 蒸餾(約 15 秒,速度快但皮膚偏膠);高畫質 = 關閉蒸餾 LoRA、25 步完整生成(約 45 秒,有真實毛孔/髮絲質感)。實測:提高 megapixels 對皮膚細節沒有幫助,決定質感的是步數。">?</span></b>
+          <div class="seg" id="cfw-quality-seg" style="flex:0 1 auto;flex-wrap:wrap"></div>
+          <span class="meta" id="cfw-quality-note"></span>
+        </div>
+      </div>
       <div class="subh">① 輸入圖片</div>
       <div class="slot swslot" id="cfw-imgs" style="cursor:default">
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
-          <button class="btn sm" onclick="openMediaLib(cfwPickImg)">📂 作品庫/媒體庫</button>
+          <button class="btn sm" onclick="openMediaLib(cfwPickImg)">📂 媒體庫</button>
           <button class="btn sm" onclick="$('cfw-imgfile').click()">🖥 上傳檔案</button>
         </div>
         <input type="file" id="cfw-imgfile" accept="image/*" hidden onchange="cfwImgFile(this)">
@@ -1296,7 +1306,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
       <div class="subh">② 選擇影片(來自媒體庫)</div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <button class="btn primary" onclick="openMediaLib()">📂 從媒體庫選擇影片</button>
-        <button class="btn primary" id="fx-go" onclick="fxSubmit()">🚀 開始修臉(局部重繪)</button><span class="qh" title="提交時沿用原片的模型 / 量化 / 採樣 / 規格參數,加上 canvas + mask + --facefix 只重繪遮罩區域(引擎會自動裁剪重繪並貼回)。完成後在作品庫可見,工作流標示為「局部重繪修臉」;進度在佇列頁查看。">?</span>
+        <button class="btn primary" id="fx-go" onclick="fxSubmit()">🚀 開始修臉(局部重繪)</button><span class="qh" title="提交時沿用原片的模型 / 量化 / 採樣 / 規格參數,加上 canvas + mask + --facefix 只重繪遮罩區域(引擎會自動裁剪重繪並貼回)。完成後在媒體庫可見,工作流標示為「局部重繪修臉」;進度在佇列頁查看。">?</span>
         <span class="meta" id="fx-srcname">尚未選擇</span>
         <span class="meta" id="fx-status"></span></div>
       <div id="fx-srcbox" style="display:none;margin-top:10px;gap:14px;align-items:flex-start">
@@ -1333,7 +1343,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
         <button class="btn primary" id="cm-go" onclick="cmSubmit()">🎨 開始色彩校準</button>
         <span class="meta" id="cm-srcname">尚未選擇</span>
         <span class="meta" id="cm-status"></span></div>
-      <div class="spechint" style="margin-top:10px">適用:分窗長片後段整體偏紅 / 偏灰、飽和下降的逐窗漂移(生成端 warmup / 重疊只能減緩,無法消除)。完成後在「作品庫」可見,詳細頁記錄校準前後的最大漂移值;60 秒影片約需 1 分鐘 CPU。</div>
+      <div class="spechint" style="margin-top:10px">適用:分窗長片後段整體偏紅 / 偏灰、飽和下降的逐窗漂移(生成端 warmup / 重疊只能減緩,無法消除)。完成後在「媒體庫」可見,詳細頁記錄校準前後的最大漂移值;60 秒影片約需 1 分鐘 CPU。</div>
       <details class="spechint" style="margin-top:8px">
         <summary style="cursor:pointer">📖 色彩對齊原理與極限</summary>
         <ol style="margin:6px 0 0 18px;padding:0;line-height:1.75">
@@ -1377,7 +1387,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
             <b>選擇原影片</b>
             <span class="meta">被替換角色的來源影片 · 輸出尺寸跟隨原片</span>
             <div style="display:flex;gap:6px;margin-top:4px">
-              <button class="btn sm" onclick="openMediaLib(swPickVid)">📂 作品庫/媒體庫</button>
+              <button class="btn sm" onclick="openMediaLib(swPickVid)">📂 媒體庫</button>
               <button class="btn sm" onclick="$('sw-vidfile').click()">🖥 上傳檔案</button>
             </div>
           </div>
@@ -1489,7 +1499,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
           <div><label>Seed(留空隨機)</label><input type="number" id="sw-seed" placeholder="例:-1"></div>
         </div></div>
       </details>
-      <div class="spechint" style="margin-top:10px">流程:選原影片與新角色圖(更換後自動 AI 拆描述,原片會抽 3 影格辨別替換對象與動作)→ 點「✨ 優化換人詞」:提示詞欄留空時依左欄描述與動作鎖定自動生成,已有內容時按同一模板優化;模板依所選引擎自動切換(Ref2VA 經典=六段式換人,Viggle=精簡編輯指令),支持純 RefMod(不傳角色圖)→ 結果可自由編輯 → ① 引擎列右側「🚀 開始人物換臉」提交。成片在「作品庫 › 替換」,進度在佇列頁。換人品質取決於角色圖清晰度與原片主體佔比;輸出尺寸跟隨原片,先以 5 秒試片再拉長。<b>也能換動物 / 卡通角色</b>(本質是主體替換):描述裡寫清種類與位置即可;動物建議用 Ref2VA 經典引擎(Viggle 為人物動作遷移設計)。</div>
+      <div class="spechint" style="margin-top:10px">流程:選原影片與新角色圖(更換後自動 AI 拆描述,原片會抽 3 影格辨別替換對象與動作)→ 點「✨ 優化換人詞」:提示詞欄留空時依左欄描述與動作鎖定自動生成,已有內容時按同一模板優化;模板依所選引擎自動切換(Ref2VA 經典=六段式換人,Viggle=精簡編輯指令),支持純 RefMod(不傳角色圖)→ 結果可自由編輯 → ① 引擎列右側「🚀 開始人物換臉」提交。成片在「媒體庫 › 替換」,進度在佇列頁。換人品質取決於角色圖清晰度與原片主體佔比;輸出尺寸跟隨原片,先以 5 秒試片再拉長。<b>也能換動物 / 卡通角色</b>(本質是主體替換):描述裡寫清種類與位置即可;動物建議用 Ref2VA 經典引擎(Viggle 為人物動作遷移設計)。</div>
     </div>
     <div class="card" id="tool-imgswap" style="display:none">
       <h3><span class="dot"></span>🖼 圖片換人 <span class="meta" style="font-weight:400;font-size:calc(12px * var(--fsc,1))">用人物圖換圖中人 · 多模型可選(原圖 + 新人圖 + 遮罩 + 六段式提示詞)</span></h3>
@@ -1502,7 +1512,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
             <b>選擇原圖</b>
             <span class="meta">被換人的原圖 · PNG/JPG/WebP · 或影片(抽首幀)</span>
             <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;justify-content:center">
-              <button class="btn sm" onclick="openMediaLib(isPickOrig)">📂 作品庫/媒體庫</button>
+              <button class="btn sm" onclick="openMediaLib(isPickOrig)">📂 媒體庫</button>
               <button class="btn sm" onclick="$('is-origfile').click()">🖥 上傳檔案</button>
             </div>
           </div>
@@ -1539,7 +1549,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
         </div>
       </div>
 
-      <div class="subh">② 換人方式與模型(可多選一次提交) <span class="qh" title="單選=提交 1 個任務;多選=同一輸入對多個模型/配方各自提交(單 GPU 串行),成品以 flow=模型名記錄,可在作品庫比較。整圖重繪:原圖作 &lt;Picture 1&gt;,整張重建但鎖構圖。遮罩換臉:原圖作 --canvas,只重繪遮罩內(需遮罩圖)。">?</span></div>
+      <div class="subh">② 換人方式與模型(可多選一次提交) <span class="qh" title="單選=提交 1 個任務;多選=同一輸入對多個模型/配方各自提交(單 GPU 串行),成品以 flow=模型名記錄,可在媒體庫比較。整圖重繪:原圖作 &lt;Picture 1&gt;,整張重建但鎖構圖。遮罩換臉:原圖作 --canvas,只重繪遮罩內(需遮罩圖)。">?</span></div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
         <div class="seg" id="is-modesseg" style="flex:0 0 auto">
           <button data-v="whole" class="on" onclick="isModeSet('whole',this)">整圖重繪</button>
@@ -1606,20 +1616,20 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
         <div><label>Seed<span class="qh" title="留空/負數 = 隨機;固定種子 + 不同模型可乾淨對比。">?</span></label><input type="number" id="is-seed" placeholder="-1"></div>
         <div><label>超分(接力)</label><select id="is-upscaler"><option value="">off</option><option value="seedvr2">SeedVR2 ×2</option><option value="relayvsr">RelayVSR ×2</option></select></div>
       </div>
-      <div class="spechint" style="margin-top:10px">流程:選原圖與新人(可 AI 拆圖)→ 一鍵「✨ 生成換人詞」→ 勾選模型(單選或多選)→ 🚀 提交(多選 = 一次多模型,單 GPU 串行,成品記 flow=模型名)。成片在「作品庫 › 圖片」(`imgswap_*`)。先以整圖模式試一次骨架,確定臉型後再上遮罩換臉;模型強度與遮罩邊界比提示詞堆疊更關鍵。</div>
+      <div class="spechint" style="margin-top:10px">流程:選原圖與新人(可 AI 拆圖)→ 一鍵「✨ 生成換人詞」→ 勾選模型(單選或多選)→ 🚀 提交(多選 = 一次多模型,單 GPU 串行,成品記 flow=模型名)。成片在「媒體庫 › 圖片」(`imgswap_*`)。先以整圖模式試一次骨架,確定臉型後再上遮罩換臉;模型強度與遮罩邊界比提示詞堆疊更關鍵。</div>
     </div>
     <div class="card" id="tool-charimg" style="display:none">
       <h3><span class="dot"></span>🧍 角色圖(三視圖) <span class="meta" style="font-weight:400;font-size:calc(12px * var(--fsc,1))">一張角色照片 → 全身轉面參考圖(靜態圖 H3-Image · 身份由參考圖鎖住)</span></h3>
       <div class="subh">① 角色參考圖</div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <div class="drop" id="ci-dz" style="flex:1;min-width:220px;margin:0" onclick="$('ci-file').click()">拖放或點擊上傳角色照(單張;建議先經「🖌 圖片編輯」去背/去浮水印,身份更乾淨)</div>
-        <button class="btn sm" id="ci-ml" onclick="openMediaLib(ciPick)" title="從作品庫/媒體庫選一張角色圖(取代現有)">📂 從作品庫選擇</button>
+        <button class="btn sm" id="ci-ml" onclick="openMediaLib(ciPick)" title="從媒體庫選一張角色圖(取代現有)">📂 從媒體庫選擇</button>
         <input type="file" id="ci-file" accept="image/*" style="display:none" onchange="ciUpload(this.files)">
       </div>
       <div class="items" id="slot-ci_img" style="margin-top:8px"></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px" id="ci-facew">
         <div class="drop" id="ci-dz2" style="flex:1;min-width:220px;margin:0;padding:9px" onclick="$('ci-file2').click()">可選:再加一張「頭部/臉部特寫」— 生成時用它鎖五官,治「臉崩」(可先用「🖌 圖片編輯」從原圖裁頭肩)</div>
-        <button class="btn sm" onclick="openMediaLib(ciFacePick)">📂 從作品庫選擇</button>
+        <button class="btn sm" onclick="openMediaLib(ciFacePick)">📂 從媒體庫選擇</button>
         <input type="file" id="ci-file2" accept="image/*" style="display:none" onchange="ciFaceUpload(this.files)">
       </div>
       <div class="items" id="slot-ci_face" style="margin-top:6px"></div>
@@ -1644,7 +1654,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
         <span style="flex:1"></span>
         <button class="btn primary" id="ci-go" onclick="ciGen()">🚀 生成角色圖</button>
       </div>
-      <div class="spechint" style="margin-top:10px">流程:上傳/選取角色照 →(可選)加一張頭部特寫鎖五官 → 選模式與角度 → 🚀 生成。「人物三視圖」出全身轉面參考圖(內衣褲依性別自動含胸圍,或選全裸);「服裝提取」把照片裡穿的衣服原樣提取成 ghost mannequin 無頭人台商品圖(保留款式/顏色/圖案/logo)。所有視圖背景統一為漸層灰。走「靜態圖 H3-Image」管線(`--frames 1` 出 PNG,非影片),成品在「作品庫 › 圖片」(`img_*`)。臉不像就換 Seed 重試,或加臉部特寫當第一參考。所有選項自動記住上次的選擇。做出滿意的三視圖後,直接丟進「🧬 RefMod 編譯器」(概念=identity)就能編成可重用角色卡。</div>
+      <div class="spechint" style="margin-top:10px">流程:上傳/選取角色照 →(可選)加一張頭部特寫鎖五官 → 選模式與角度 → 🚀 生成。「人物三視圖」出全身轉面參考圖(內衣褲依性別自動含胸圍,或選全裸);「服裝提取」把照片裡穿的衣服原樣提取成 ghost mannequin 無頭人台商品圖(保留款式/顏色/圖案/logo)。所有視圖背景統一為漸層灰。走「靜態圖 H3-Image」管線(`--frames 1` 出 PNG,非影片),成品在「媒體庫 › 圖片」(`img_*`)。臉不像就換 Seed 重試,或加臉部特寫當第一參考。所有選項自動記住上次的選擇。做出滿意的三視圖後,直接丟進「🧬 RefMod 編譯器」(概念=identity)就能編成可重用角色卡。</div>
     </div>
     <div class="card" id="tool-vid2txt" style="display:none">
       <h3><span class="dot"></span>🎥 視頻轉文字 <span class="meta" style="font-weight:400;font-size:calc(12px * var(--fsc,1))">影片 → 足以用文生視頻完全重現的文字 · 逐段分鏡/背景/人物/動作/鏡頭/光線/道具/音效/對白(視覺 LLM + H3 六段式)</span></h3>
@@ -1657,7 +1667,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
             <b>選擇影片</b>
             <span class="meta">要轉成文字的來源影片 · 輸出尺寸/片長跟隨原片</span>
             <div style="display:flex;gap:6px;margin-top:4px">
-              <button class="btn sm" onclick="openMediaLib(v2tPickVid)">📂 作品庫/媒體庫</button>
+              <button class="btn sm" onclick="openMediaLib(v2tPickVid)">📂 媒體庫</button>
               <button class="btn sm" onclick="$('v2t-vidfile').click()">🖥 上傳檔案</button>
             </div>
           </div>
@@ -1722,7 +1732,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
       <div class="subh">① 選擇影片(來自媒體庫)</div>
       <div class="slot swslot" id="dp-vidslot" style="cursor:default">
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
-          <button class="btn sm" onclick="openMediaLib(dpPick)">📂 作品庫/媒體庫</button>
+          <button class="btn sm" onclick="openMediaLib(dpPick)">📂 媒體庫</button>
           <button class="btn sm" onclick="$('dp-vidfile').click()">🖥 上傳檔案</button>
         </div>
         <input type="file" id="dp-vidfile" accept="video/*" hidden onchange="dpVidFile(this)">
@@ -1833,22 +1843,22 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
         <div class="dlright">
           <div class="subh" style="margin-top:0">本次下載</div>
           <div class="slot" id="dl-cur" style="margin-top:0">
-            <span class="meta">提交後,這裡顯示進度;完成後出現檔案連結與「作品庫 / 開資料夾」。</span>
+            <span class="meta">提交後,這裡顯示進度;完成後出現檔案連結與「媒體庫 / 開資料夾」。</span>
           </div>
           <div class="subh">最近任務 <span class="qh" title="讀 /api/queue 中 kind=dlurl 的近期任務。">?</span></div>
           <div id="dl-recent" style="max-height:420px;overflow:auto"><span class="meta" style="font-size:calc(11.5px * var(--fsc,1))">尚無</span></div>
         </div>
       </div>
-      <div class="spechint" style="margin-top:10px">流程:貼網址 → 🔍 解析(標題/片長/最高畫質/縮圖)→ 選畫質與資料夾(勾「記住」= 存到你的使用偏好,跨頁/重啟保留)→ ⬇ 開始下載。下載走佇列(單 GPU 任務會排在下載後面;純 CPU 任務與下載都會依序),進度可在佇列頁/頂欄「佇列 N」查看。下載完成自動複製一份到媒體庫 Output/(作品庫可見),並可用「影片 → 文字」或「導入生成頁首幀」等功能。網站日誌會記錄 URL 與目標資料夾。</div>
+      <div class="spechint" style="margin-top:10px">流程:貼網址 → 🔍 解析(標題/片長/最高畫質/縮圖)→ 選畫質與資料夾(勾「記住」= 存到你的使用偏好,跨頁/重啟保留)→ ⬇ 開始下載。下載走佇列(單 GPU 任務會排在下載後面;純 CPU 任務與下載都會依序),進度可在佇列頁/頂欄「佇列 N」查看。下載完成自動複製一份到媒體庫 Output/(媒體庫可見),並可用「影片 → 文字」或「導入生成頁首幀」等功能。網站日誌會記錄 URL 與目標資料夾。</div>
     </div>
     <div class="card" id="tool-shots" style="display:none">
       <h3><span class="dot"></span>🎬 鏡頭拆分 <span class="meta" style="font-weight:400;font-size:calc(12px * var(--fsc,1))">長影片 → 依場景切換自動切成每一鏡(one shot = one file)· 純 CPU,不佔 GPU</span></h3>
       <div class="toolwrap2">
         <div class="dlleft">
-          <div class="subh" style="margin-top:0">① 選擇長影片 <span class="qh" title="從作品庫/下載/媒體庫選,或直接上傳;ffmpeg 全片解碼算每幀 scene_score(10 分鐘影片約 1 分鐘),全程 CPU。">?</span></div>
+          <div class="subh" style="margin-top:0">① 選擇長影片 <span class="qh" title="從媒體庫/下載/媒體庫選,或直接上傳;ffmpeg 全片解碼算每幀 scene_score(10 分鐘影片約 1 分鐘),全程 CPU。">?</span></div>
           <div class="slot" style="margin-top:0">
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-              <button class="btn primary" onclick="openMediaLib(ssPickVid)">📂 從媒體庫/作品庫選擇</button>
+              <button class="btn primary" onclick="openMediaLib(ssPickVid)">📂 從媒體庫選擇</button>
               <button class="btn" onclick="$('ss-vidfile').click()">🖥 上傳檔案</button>
               <span class="meta" id="ss-srcname">尚未選擇</span>
             </div>
@@ -1887,11 +1897,11 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
         <div class="dlright">
           <div class="subh" style="margin-top:0">本次結果</div>
           <div class="slot" id="ss-cur" style="margin-top:0">
-            <span class="meta">拆分完成後,這裡列出所有鏡頭(可按「→ 作品庫」用「鏡頭組」檢視)。</span>
+            <span class="meta">拆分完成後,這裡列出所有鏡頭(可按「→ 媒體庫」用「鏡頭組」檢視)。</span>
           </div>
         </div>
       </div>
-      <div class="spechint" style="margin-top:10px">原理:ffmpeg 全片解碼算每幀 scene_score(場景切換分數)→ 取高分峰值為切點(自適應門檻取 max(你設的值, 全片 92 百分位))→ 過濾太近的切點 → 依切點逐段輸出。每組鏡頭存於 <code>outputs/shots/&lt;任務id&gt;/</code>(shot_001.mp4 起,附 shots.json),作品庫「鏡頭組」分類會以組聚合顯示。拆分本身不佔 GPU,可與生成任務並行;想要精準切點請用 h264 重編碼。</div>
+      <div class="spechint" style="margin-top:10px">原理:ffmpeg 全片解碼算每幀 scene_score(場景切換分數)→ 取高分峰值為切點(自適應門檻取 max(你設的值, 全片 92 百分位))→ 過濾太近的切點 → 依切點逐段輸出。每組鏡頭存於 <code>outputs/shots/&lt;任務id&gt;/</code>(shot_001.mp4 起,附 shots.json),媒體庫「鏡頭組」分類會以組聚合顯示。拆分本身不佔 GPU,可與生成任務並行;想要精準切點請用 h264 重編碼。</div>
     </div>
     <div class="card" id="tool-trim" style="display:none">
       <h3><span class="dot"></span>✂ 視頻裁切 <span class="meta" style="font-weight:400;font-size:calc(12px * var(--fsc,1))">多段剪切 · 時間軸可縮放 · 逐幀移動 · 左右拖手柄定起訖 · 每段獨立保存或合併</span></h3>
@@ -1959,12 +1969,12 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
         <div class="slot" id="tm-out" style="display:none">
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
             <b style="font-size:calc(12.5px * var(--fsc,1))">裁切結果</b><span style="flex:1"></span>
-            <button class="btn sm" onclick="goTab('lib');libKind='clips';document.querySelectorAll('#libFilter button').forEach(x=>x.classList.toggle('on',x.dataset.k==='clips'));loadGallery()">→ 作品庫</button>
+            <button class="btn sm" onclick="goTab('lib');libKind='clips';document.querySelectorAll('#libFilter button').forEach(x=>x.classList.toggle('on',x.dataset.k==='clips'));loadGallery()">→ 媒體庫</button>
           </div>
           <div id="tm-outlist"></div>
         </div>
       </div>
-      <div class="spechint" style="margin-top:10px">操作:拖時間軸下方縮放條放大到「一幀一格」→ ←/→ 逐幀移動、空白鍵播放/暫停 → 拖段落左右手柄定起訖(拖中間移動整段)→ ＋ 新增片段(可多段重疊)→ ✂ 開始裁切。每段獨立輸出到 <code>outputs/clips/&lt;任務id&gt;/</code>,作品庫「裁切」可單獨播放;勾「另存合併檔」會把各段依序串成一支。純 CPU,不佔 GPU。</div>
+      <div class="spechint" style="margin-top:10px">操作:拖時間軸下方縮放條放大到「一幀一格」→ ←/→ 逐幀移動、空白鍵播放/暫停 → 拖段落左右手柄定起訖(拖中間移動整段)→ ＋ 新增片段(可多段重疊)→ ✂ 開始裁切。每段獨立輸出到 <code>outputs/clips/&lt;任務id&gt;/</code>,媒體庫「裁切」可單獨播放;勾「另存合併檔」會把各段依序串成一支。純 CPU,不佔 GPU。</div>
     </div>
     <div class="card" id="tool-imgedit" style="display:none">
       <h3><span class="dot"></span>🖌 圖片編輯 <span class="meta" style="font-weight:400;font-size:calc(12px * var(--fsc,1))">裁切(拖框) · 主流比例/像素 · 縮放 · 去水印 · TELA 去背(透明/底色) · PNG/JPG/WebP</span></h3>
@@ -2068,12 +2078,12 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
       <div class="slot" id="ie-out" style="display:none;margin-top:10px">
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
           <b style="font-size:calc(12.5px * var(--fsc,1))">結果</b><span class="meta" id="ie-outmeta"></span><span style="flex:1"></span>
-          <button class="btn sm" onclick="goTab('lib');libKind='edits';document.querySelectorAll('#libFilter button').forEach(x=>x.classList.toggle('on',x.dataset.k==='edits'));loadGallery()">→ 作品庫</button>
+          <button class="btn sm" onclick="goTab('lib');libKind='edits';document.querySelectorAll('#libFilter button').forEach(x=>x.classList.toggle('on',x.dataset.k==='edits'));loadGallery()">→ 媒體庫</button>
           <button class="btn sm" onclick="ieUseAsSource()" title="把結果再帶回編輯器">↺ 再編輯</button>
         </div>
         <a id="ie-outlink" target="_blank"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" id="ie-outimg" style="max-width:100%;max-height:420px;border-radius:8px;display:block"></a>
       </div>
-      <div class="spechint" style="margin-top:10px">操作:拖畫布上的框(拖角/邊=改大小,拖中間=移動)→ 選比例圖示可一鍵置中 → 需要精準就按「主流像素」或手填輸出尺寸 → 有浮水印就按「💧 去水印框」在畫面上框住它(可調方式)→ 要人物/商品去背勾「TELA 去背」,再選「▦ 透明」或指定底色 → 儲存。純 CPU;結果存 <code>outputs/edits/&lt;任務id&gt;/</code>,作品庫「圖片編輯」可再編輯或下載。</div>
+      <div class="spechint" style="margin-top:10px">操作:拖畫布上的框(拖角/邊=改大小,拖中間=移動)→ 選比例圖示可一鍵置中 → 需要精準就按「主流像素」或手填輸出尺寸 → 有浮水印就按「💧 去水印框」在畫面上框住它(可調方式)→ 要人物/商品去背勾「TELA 去背」,再選「▦ 透明」或指定底色 → 儲存。純 CPU;結果存 <code>outputs/edits/&lt;任務id&gt;/</code>,媒體庫「圖片編輯」可再編輯或下載。</div>
     </div>
     <div class="card" id="tool-refmod" style="display:none">
       <h3><span class="dot"></span>🧬 視頻換人(VIGGLE) <span class="meta" style="font-weight:400;font-size:calc(12px * var(--fsc,1))">選原影片 → 導入 RefMod → 用你自己的語言寫換人意圖 → ✨ 優化出最終英文提示詞 → 提交(Viggle 六步 · 免角色圖 · 免 AI 拆圖)</span></h3>
@@ -2093,7 +2103,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
             <b>選擇原影片</b>
             <span class="meta">被替換角色的來源影片 · 輸出尺寸跟隨原片</span>
             <div style="display:flex;gap:6px;margin-top:4px">
-              <button class="btn sm" onclick="openMediaLib(rmPickVid)">📂 作品庫/媒體庫</button>
+              <button class="btn sm" onclick="openMediaLib(rmPickVid)">📂 媒體庫</button>
               <button class="btn sm" onclick="$('rm-vidfile').click()">🖥 上傳檔案</button>
             </div>
           </div>
@@ -2104,7 +2114,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
           </div>
         </div>
         <div style="flex:1;min-width:280px">
-          <div class="subh" style="margin-top:0">成片 <span class="qh" title="提交後自動追蹤本面板最後一個任務,完成即在這裡播放,並與原影片同步聯播比對;成片同時存入作品庫 › 替換。">?</span></div>
+          <div class="subh" style="margin-top:0">成片 <span class="qh" title="提交後自動追蹤本面板最後一個任務,完成即在這裡播放,並與原影片同步聯播比對;成片同時存入媒體庫 › 替換。">?</span></div>
           <div class="slot swslot" id="rm-outslot" style="cursor:default">
             <div style="font-size:calc(24px * var(--fsc,1));line-height:1">🧬</div>
             <b>尚未提交</b>
@@ -2172,7 +2182,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
             <b>選擇原影片(可免)</b>
             <span class="meta">留空 = 純文字生視頻 · 選了 = 再生成換人</span>
             <div style="display:flex;gap:6px;margin-top:4px">
-              <button class="btn sm" onclick="openMediaLib(r2PickVid)">📂 作品庫/媒體庫</button>
+              <button class="btn sm" onclick="openMediaLib(r2PickVid)">📂 媒體庫</button>
               <button class="btn sm" onclick="$('r2-vidfile').click()">🖥 上傳檔案</button>
             </div>
           </div>
@@ -2183,7 +2193,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
           </div>
         </div>
         <div style="flex:1;min-width:280px">
-          <div class="subh" style="margin-top:0">成片 <span class="qh" title="提交後自動追蹤本面板最後一個任務,完成即在這裡播放;選了原影片時可與原片聯動比對。成片同時存入作品庫 › 替換。">?</span></div>
+          <div class="subh" style="margin-top:0">成片 <span class="qh" title="提交後自動追蹤本面板最後一個任務,完成即在這裡播放;選了原影片時可與原片聯動比對。成片同時存入媒體庫 › 替換。">?</span></div>
           <div class="slot swslot" id="r2-outslot" style="cursor:default">
             <div style="font-size:calc(24px * var(--fsc,1));line-height:1">🎞</div>
             <b>尚未提交</b>
@@ -2874,7 +2884,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
  </div>
 </div>
 
-<!-- ================= 相片放大檢視彈窗(作品庫點圖片縮圖;←/→ 換圖,Esc/點背景/✕ 關閉) ================= -->
+<!-- ================= 相片放大檢視彈窗(媒體庫點圖片縮圖;←/→ 換圖,Esc/點背景/✕ 關閉) ================= -->
 <div class="mmask" id="imgModal" onclick="if(event.target===this)closeImgZoom()">
  <div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:8px;max-width:min(96vw,1400px);position:relative;margin:auto;box-shadow:0 18px 60px rgba(0,0,0,.5);line-height:0">
   <button class="rmx" style="position:absolute;top:-8px;right:-8px;z-index:3" title="關閉 (Esc)" onclick="closeImgZoom()">✕</button>
@@ -3258,6 +3268,7 @@ async function showDetail(dir,file){
   catch(e){toast("載入詳情失敗:"+e.message,true);return}
   const m=d.meta||{},p=m.params||{},c=m.computed||{};
   const isImg=/\.(png|jpg|jpeg|webp)$/i.test(d.file);
+  const isAud=/\.(m4a|opus|mp3|wav|flac|aac|ogg)$/i.test(d.file);/* 音訊詳情:用 <audio>,不要套影片播放器 */
   window.__detPrompt=String(m.prompt||"");
   const cmdT=String(m.cmd||"");window.__detCmd=cmdT;
   const zhP=String(p.prompt_zh||"");window.__detPromptZh=zhP;
@@ -3266,7 +3277,7 @@ async function showDetail(dir,file){
   const rows=obj=>Object.entries(obj||{}).filter(([k,v])=>!skip.has(k)&&v!==""&&v!=null&&v!==false).map(([k,v])=>
     `<div class="drow"><b>${esc(k)}</b><span>${esc(typeof v==="object"?JSON.stringify(v):v)}</span></div>`).join("");
   $("detBody").innerHTML=`
-   <div class="dmedia">${isImg?`<img src="${d.url}">`:`<video controls preload="metadata" src="${d.url}" onloadedmetadata="detFit(this)"></video>`}</div>
+   <div class="dmedia">${isImg?`<img src="${d.url}">`:isAud?`<div style="display:flex;align-items:center;gap:12px;padding:14px;background:var(--panel);border-radius:8px"><span style="font-size:calc(30px * var(--fsc,1))">🎵</span><audio controls preload="metadata" src="${d.url}" style="flex:1"></audio></div>`:`<video controls preload="metadata" src="${d.url}" onloadedmetadata="detFit(this)"></video>`}</div>
    ${zhP?`<div class="dsec">提示詞(EN · 提交)</div>`:`<div class="dsec">提示詞</div>`}<div class="dpre">${esc(m.prompt||"(無)")}</div>
    ${m.prompt?`<button class="btn sm" style="margin-top:7px" onclick="copyText(window.__detPrompt)">複製提示詞</button>`:""}
    ${zhP?`<div class="dsec">提示詞(中文)</div><div class="dpre">${esc(zhP)}</div><button class="btn sm" style="margin-top:7px" onclick="copyText(window.__detPromptZh)">複製提示詞</button>`:""}
@@ -3450,7 +3461,7 @@ function benchRefsRender(){/* 測試台參考媒體:卡片化(與 RefMod 卡同�
     const rv=retValid(it);const lv=rv?retTableFor(it.name).find(o=>o.k===rv):null;/* 音訊用官方音訊詞彙表,圖/影片用視覺詞彙表 */
     return `<div class="rmcard" draggable="true" ondragstart="benchRefDragStart(event,${idx})" ondragover="benchRefDragOver(event,${idx})" ondragleave="benchRefDragLeave(event)" ondrop="benchRefDrop(event,${idx})" ondragend="benchRefDragEnd(event)" title="${esc(it.path)}${it.w?" · "+it.w+"x"+it.h:""}">`+
       `<span class="rmth">`+
-      (isImg&&it.url?`<img src="${esc(it.url)}" loading="lazy" alt="">`:(isVid&&it.url?`<div class="rcph" style="font-size:calc(26px * var(--fsc,1))">🎞</div><img class="rmvid" src="${esUrl("/api/thumb?dir="+encodeURIComponent(String(it.dir||"uploads")).replace(/%2F/g,"/")+"&file="+encodeURIComponent(it.name||String(it.url).split("/").pop()||""))}" loading="lazy" alt="" draggable="false" title="點擊播放" onerror="this.style.display='none'" onclick="event.stopPropagation();refVidPop('${esc(it.url)}')">`:`<div class="rcph" style="font-size:calc(26px * var(--fsc,1))">${isAud?"🎵":"🖼"}</div>`))/* 影片縮圖=後端 /api/thumb(ffmpeg 影格,與作品庫同路徑;內聯 <video>#t 在本服務不出影格),縮圖失敗透出 🎞 磚,點擊播放原檔;dir 區分上傳(uploads)與作品庫導入(videos/shots/…) */+
+      (isImg&&it.url?`<img src="${esc(it.url)}" loading="lazy" alt="">`:(isVid&&it.url?`<div class="rcph" style="font-size:calc(26px * var(--fsc,1))">🎞</div><img class="rmvid" src="${esUrl("/api/thumb?dir="+encodeURIComponent(String(it.dir||"uploads")).replace(/%2F/g,"/")+"&file="+encodeURIComponent(it.name||String(it.url).split("/").pop()||""))}" loading="lazy" alt="" draggable="false" title="點擊播放" onerror="this.style.display='none'" onclick="event.stopPropagation();refVidPop('${esc(it.url)}')">`:`<div class="rcph" style="font-size:calc(26px * var(--fsc,1))">${isAud?"🎵":"🖼"}</div>`))/* 影片縮圖=後端 /api/thumb(ffmpeg 影格,與媒體庫同路徑;內聯 <video>#t 在本服務不出影格),縮圖失敗透出 🎞 磚,點擊播放原檔;dir 區分上傳(uploads)與媒體庫導入(videos/shots/…) */+
       `<button class="rmx" draggable="false" title="移除" onclick="event.stopPropagation();delSlot('bench_refs',${idx})">✕</button>`+
       `<button class="retlvl" draggable="false" style="background:${lv?lv.col:"rgba(0,0,0,.65)"};color:${lv?(lv.col==="var(--panel2)"?"#c9d1d9":"#0b0e14"):"#c9d1d9"}" title="${isAud?"音色級別":"保留級別"}:${lv?lv.nm+"("+lv.k+")":"未設定(優化器自判)"} — 點擊選擇,提示詞優化會跟從" onclick="benchRefRetPop(event,${idx})">${lv?lv.ch:"·"}</button>`+
       `<span class="mvgrp" draggable="false" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()"><button class="mvbtn" type="button" ${idx===0?"disabled":""} title="左移(順序=<Picture/Video/Audio N> 編號)" onclick="event.stopPropagation();benchRefMove(${idx},-1)">◀</button><button class="mvbtn" type="button" ${idx>=slot("bench_refs").items.length-1?"disabled":""} title="右移(順序=<Picture/Video/Audio N> 編號)" onclick="event.stopPropagation();benchRefMove(${idx},1)">▶</button>${isImg?`<button class="mvbtn" type="button" title="圖片轉文字(提取描述)" onclick="event.stopPropagation();i2tOpen(${idx})">📝</button>`:""}</span>`+
@@ -4067,7 +4078,7 @@ async function sysmonTick(){
 setInterval(sysmonTick,5000);setTimeout(sysmonTick,1200);
 
 /* ---------- gallery ---------- */
-let LIB_SEL=new Set(),LIB_ITEMS=[];/* 作品庫 ⚖ 比較勾選(dir/file 鍵)+ 當頁資料 */
+let LIB_SEL=new Set(),LIB_ITEMS=[];/* 媒體庫 ⚖ 比較勾選(dir/file 鍵)+ 當頁資料 */
 function libCmpUpd(){const b=$("libCmpBtn");if(!b)return;const n=LIB_SEL.size;b.hidden=n===0;b.textContent="⚖ 比較 ("+n+")"}
 function libCmp(){
   const sel=LIB_ITEMS.filter(it=>LIB_SEL.has(it.dir+"/"+it.file));
@@ -4082,7 +4093,7 @@ function libCmp(){
       steps:p.steps!=null?String(p.steps):"", sampler:p.sampler||""};
   }));
 }
-/* 作品庫縮圖比例模式(localStorage 記憶) */
+/* 媒體庫縮圖比例模式(localStorage 記憶) */
 let LIB_ASPECT = (() => { try { return localStorage.ktLibAspect || "square" } catch (e) { return "square" } })();
 function libAspectSet(a) {
   LIB_ASPECT = a; try { localStorage.ktLibAspect = a } catch (e) {}
@@ -4100,14 +4111,15 @@ async function loadGallery(){
   r.items.forEach((it,li)=>{
     const c=it.computed||{};const d=document.createElement("div");d.className="hcard";
     const isImg=/\.(png|jpg|jpeg|webp)$/i.test(it.file);
+    const isAud=/\.(m4a|opus|mp3|wav|flac|aac|ogg)$/i.test(it.file);/* 音訊:🎵 磚 + <audio> 播放器(之前落到 <video> 分支,變成全黑影片播放器) */
     /* 圖片:點縮圖 → 放大彈窗(←/→ 在本頁圖片間瀏覽,自動跳過影片) */
-    const media=isImg?`<img src="${it.url}" loading="lazy" style="cursor:zoom-in" title="點擊放大檢視(←/→ 切換圖片)" onclick="libZoom(${li})">`:`<video controls preload="metadata" playsinline poster="${esUrl(esc(it.thumb||""))}" src="${it.url}" style="background:#000"></video>`;
+    const media=isImg?`<img src="${it.url}" loading="lazy" style="cursor:zoom-in" title="點擊放大檢視(←/→ 切換圖片)" onclick="libZoom(${li})">`:isAud?`<div style="width:100%;aspect-ratio:16/9;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px"><span style="font-size:calc(30px * var(--fsc,1))">🎵</span><audio controls preload="metadata" src="${it.url}" style="width:88%"></audio></div>`:`<video controls preload="metadata" playsinline poster="${esUrl(esc(it.thumb||""))}" src="${it.url}" style="background:#000"></video>`;
     /* 影片卡左上角 ⚖ 勾選 → 右上角「⚖ 比較」同步播放(效果同測試台) */
-    const selBox=isImg?"":`<label title="勾選後與其它影片同步比較" style="position:absolute;top:6px;left:6px;z-index:2;background:rgba(10,10,14,.66);color:#fff;border-radius:7px;padding:2px 8px;font-size:calc(11px * var(--fsc,1));cursor:pointer;display:flex;align-items:center;gap:4px;user-select:none"><input type="checkbox" data-cmp>⚖</label>`;
+    const selBox=(isImg||isAud)?"":`<label title="勾選後與其它影片同步比較" style="position:absolute;top:6px;left:6px;z-index:2;background:rgba(10,10,14,.66);color:#fff;border-radius:7px;padding:2px 8px;font-size:calc(11px * var(--fsc,1));cursor:pointer;display:flex;align-items:center;gap:4px;user-select:none"><input type="checkbox" data-cmp>⚖</label>`;
     const acts=[it.meta?`<button class="btn sm" onclick="showDetail('${it.dir}','${it.file}')">ℹ️ 詳細</button>`:"",/* 詳細=meta.json 全文(參數/種子/譯本);無 meta 的素材(下載/裁切)不顯示 */
       `<button class="btn sm" onclick='rerun(${JSON.stringify(it).replace(/'/g,"&#39;")})'>↻ 重跑</button>`,
       (it.kind==="shots")?`<button class="btn sm" onclick="ssOpenGroup('${esc(it.group||"")}',${it.shot_index||1})">▶ 播放</button>`:"",
-      (!isImg&&it.kind!=="upscale")?`<button class="btn sm" onclick="extractFrame('${it.dir}/${it.file}')">取尾幀</button>`:"",
+      (!isImg&&!isAud&&it.kind!=="upscale")?`<button class="btn sm" onclick="extractFrame('${it.dir}/${it.file}')">取尾幀</button>`:"",
       `<button class="btn sm" onclick="openFolder('outputs/${it.dir}/${it.file}')">📂</button>`,
       `<button class="btn sm danger" onclick="delItem('${it.dir}','${it.file}')">刪</button>`].filter(Boolean).join("");
     d.innerHTML=`${selBox}${media}<div class="body"><div class="p" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(it.prompt||it.file)}">${esc(it.prompt||it.file)}</div>
@@ -4123,14 +4135,14 @@ async function loadGallery(){
     g.appendChild(d);
   });
 }
-/* ---- 作品庫相片放大檢視:點圖片縮圖 → 原尺寸彈窗;←/→(或兩側按鈕)在本頁圖片間切換(自動跳過影片),Esc/點背景關閉 ---- */
+/* ---- 媒體庫相片放大檢視:點圖片縮圖 → 原尺寸彈窗;←/→(或兩側按鈕)在本頁圖片間切換(自動跳過影片),Esc/點背景關閉 ---- */
 const LIBZ_RE=/\.(png|jpe?g|webp|bmp|gif)$/i;
 let LIBZ_I=-1;
 function libZNext(d){for(let j=LIBZ_I+d;j>=0&&j<LIB_ITEMS.length;j+=d)if(LIBZ_RE.test(LIB_ITEMS[j].file))return j;return -1}
 function libZoom(i){if(!LIB_ITEMS[i]||!LIBZ_RE.test(LIB_ITEMS[i].file))return;LIBZ_I=i;libZRender();$("imgModal").classList.add("on")}
 function libZRender(){
   let it=LIB_ITEMS[LIBZ_I];
-  if(it&&!LIBZ_RE.test(it.file)){/* 彈窗開啟時作品庫自動刷新(LIB_ITEMS 被換):當前索引若已不是圖片,就近找一張圖片頂上,沒有就關窗 */
+  if(it&&!LIBZ_RE.test(it.file)){/* 彈窗開啟時媒體庫自動刷新(LIB_ITEMS 被換):當前索引若已不是圖片,就近找一張圖片頂上,沒有就關窗 */
     const j=libZNext(1)>=0?libZNext(1):libZNext(-1);
     if(j<0){closeImgZoom();return}
     LIBZ_I=j;it=LIB_ITEMS[j];}
@@ -4145,12 +4157,14 @@ function libZRender(){
 }
 function libZNav(d){const j=libZNext(d);if(j>=0){LIBZ_I=j;libZRender()}}
 function closeImgZoom(){$("imgModal").classList.remove("on");const im=$("iz-img");if(im)im.removeAttribute("src")}
+/* 媒體挑選器裡的圖片放大:借媒體庫同一彈窗(無 ←/→,LIBZ_I=-1 時 libZRender 自動不動) */
+function mlZoomImg(url){LIBZ_I=-1;const im=$("iz-img");if(!im)return;im.src=url;$("iz-cap").textContent="";$("iz-prev").style.display="none";$("iz-next").style.display="none";$("imgModal").classList.add("on")}
 document.addEventListener("keydown",e=>{
   const m=$("imgModal");if(!m||!m.classList.contains("on"))return;
   if(e.key==="Escape"){closeImgZoom()}
   else if(e.key==="ArrowLeft"){e.preventDefault();libZNav(-1)}
   else if(e.key==="ArrowRight"){e.preventDefault();libZNav(1)}});
-/* ---- 作品庫上方「下載欄」:貼網址 → 直接下載到指定資料夾(完成後自動出現在作品庫) ---- */
+/* ---- 媒體庫上方「下載欄」:貼網址 → 直接下載到指定資料夾(完成後自動出現在媒體庫) ---- */
 const LIBDL={poll:null};
 async function libDlLoadFolders(){
   try{const r=await api("/api/ytdl/folders");
@@ -4192,7 +4206,7 @@ function libDlWatch(tid){
         box.innerHTML=`<div class="mlrow" style="padding:6px 8px"><div style="flex:1;min-width:0">
           <div class="nm" style="font-size:calc(12.5px * var(--fsc,1))">${esc(f.name||t.out_rel||"")}</div>
           <div class="meta">${f.mb||""}MB${t.computed&&t.computed.w?` · ${t.computed.w}×${t.computed.h}`:""}</div></div>
-          <button class="btn sm" onclick="goTab('lib');loadGallery()">→ 作品庫</button>
+          <button class="btn sm" onclick="goTab('lib');loadGallery()">→ 媒體庫</button>
           </div>`;
         loadGallery();
       }else{
@@ -4241,7 +4255,7 @@ const FX={video:null,maskPath:"",painted:false,grabbed:false};
 const FX_FACEPROMPT="Sharp natural eyes, lips, and skin texture matching the person's exact likeness.";
 let ML_ITEMS=[],ML_RAW=[],ML_KIND="all",ML_VIEW="grid";
 const ML_VID_EXT=/\.(mp4|webm|mov|mkv)$/i,ML_IMG_EXT=/\.(png|jpe?g|webp)$/i;
-/* 音訊只出現在 下載/媒體庫 資料夾(後端 DL_EXT);測試台參考媒體可帶音軌,故作品庫導入要能篩選 */
+/* 音訊只出現在 下載/媒體庫 資料夾(後端 DL_EXT);測試台參考媒體可帶音軌,故媒體庫導入要能篩選 */
 const ML_AUD_EXT=/\.(m4a|opus|mp3|wav|flac|aac|ogg)$/i;
 /* ---------- 🧩 Comfy 分頁:左側功能選單 + 右側功能頁(目前只有「相片修復」佔位) ---------- */
 function comfySelect(t){
@@ -4298,6 +4312,7 @@ function cfwLoadWorkflow(wid){
     CFW_LORA.idx=lsp.length?Math.max(0,lsp.findIndex(x=>Math.abs(x.strength-(r.params||[]).find(p=>p.node===String(r.lora_switch.node)&&p.widget===r.lora_switch.widget||false)?.value||0))>2?0:0):0;
     CFW_LORA.idx=0;
     cfwRenderLora();
+    cfwRenderPP();cfwPPDetect();
     $("cfw-count").textContent="("+(r.params||[]).length+" 項 · "+((r.roles&&r.roles.widgetless_nodes)?r.roles.widgetless_nodes.length:0)+" 個無參數節點)";
     cfwPreflight();
   }).catch(e=>toast("讀取失敗:"+e.message,true));
@@ -4376,6 +4391,7 @@ function cfwWorkflowNote(r){
 function cfwReset(){
   if(!CFW.wf)return;
   CFW.values=Object.assign({},CFW.defaults||{});
+  CFW_PP.idx=-1;cfwPPDetect();
   cfwRenderFields();toast("已還原工作流預設值");
 }
 function cfwPickImg(it){closeMediaLib();
@@ -4450,6 +4466,35 @@ async function cfwSaveLoraPreset(){
     toast("已存為預設並套用");
   }catch(e){toast("儲存失敗:"+e.message,true)}
 }
+/* ---- 畫質模式(通用參數預設 extra.kietela.param_presets)---- */
+const CFW_PP={presets:[],idx:-1};
+function cfwRenderPP(){
+  const box=$("cfw-quality"),seg=$("cfw-quality-seg");
+  if(!box||!seg)return;
+  CFW_PP.presets=(CFW.wf&&CFW.wf.param_presets)||[];
+  box.style.display=CFW_PP.presets.length?"":"none";
+  if(!CFW_PP.presets.length){CFW_PP.idx=-1;return}
+  if(CFW_PP.idx>=CFW_PP.presets.length)CFW_PP.idx=-1;
+  seg.innerHTML=CFW_PP.presets.map((p,i)=>
+    '<button data-i="'+i+'"'+(i===CFW_PP.idx?' class="on"':'')+' onclick="cfwPickPP('+i+')">'+esc(p.name)+'</button>'
+  ).join("");
+  const cur=CFW_PP.presets[CFW_PP.idx];
+  $("cfw-quality-note").textContent=cur?(cur.note||""):"";
+}
+function cfwPPDetect(){
+  for(let i=0;i<CFW_PP.presets.length;i++){
+    const v=CFW_PP.presets[i].values||{};
+    if(Object.keys(v).length&&Object.keys(v).every(k=>String(CFW.values[k])===String(v[k]))){CFW_PP.idx=i;break}
+  }
+  cfwRenderPP();
+}
+function cfwPickPP(i){
+  const p=CFW_PP.presets[i];if(!p)return;
+  CFW_PP.idx=i;
+  Object.keys(p.values||{}).forEach(k=>{CFW.values[k]=p.values[k]});
+  cfwRenderFields();cfwRenderPP();
+  toast("已套用「"+p.name+"」(按執行才會生效)");
+}
 function cfwColorRow(){
   const row=$("cfw-colrow");if(!row)return;
   row.style.display=(CFW.wf&&CFW.wf.has_colmode)?"":"none";
@@ -4505,7 +4550,7 @@ function cfwShow(r){
     box.appendChild(im);
   });
   $("cfw-open").onclick=()=>{if(files[0])window.open((r.urls&&r.urls[0])||("/"+files[0]),"_blank")};
-  cfwStatus("✅ 完成 · "+files.length+" 張 · 已存作品庫(Comfy)");
+  cfwStatus("✅ 完成 · "+files.length+" 張 · 已存媒體庫(Comfy)");
   toast("🩹 相片修復完成");
 }
 function toolSelect(t){
@@ -4568,8 +4613,8 @@ function renderMediaLib(){
   const elap=it=>it.elapsed_sec!=null?`<span title="生成耗時">⏱ ${fmtE(it.elapsed_sec)}</span>`:"";
   if(ML_VIEW==="list"){g.className="";
     items.forEach((it,i)=>{const d=document.createElement("div");d.className="mlrow";
-      const aud=ML_AUD_EXT.test(it.file);/* 音訊沒有畫面:清單/網格都以 🎵 磚代替播放器(後端 thumb 對音訊回的是檔案本身,會破圖) */
-      d.innerHTML=`${aud?`<div style="width:96px;aspect-ratio:16/9;background:var(--panel);display:flex;align-items:center;justify-content:center;font-size:calc(22px * var(--fsc,1));border-radius:6px;flex:0 0 auto">🎵</div>`:`<video controls muted playsinline preload="metadata" poster="${esUrl(esc(it.thumb||""))}" src="${it.url}"></video>`}
+      const aud=ML_AUD_EXT.test(it.file),img=ML_IMG_EXT.test(it.file);/* 音訊沒有畫面:清單/網格都以 🎵 磚代替播放器(後端 thumb 對音訊回的是檔案本身,會破圖);圖片必須用 <img>,否則被當成無影格的影片播放器 */
+      d.innerHTML=`${aud?`<div style="width:96px;aspect-ratio:16/9;background:var(--panel);display:flex;align-items:center;justify-content:center;font-size:calc(22px * var(--fsc,1));border-radius:6px;flex:0 0 auto">🎵</div>`:img?`<img src="${it.url}" loading="lazy" style="width:96px;aspect-ratio:16/9;object-fit:cover;background:#000;border-radius:6px;flex:0 0 auto">`:`<video controls muted playsinline preload="metadata" poster="${esUrl(esc(it.thumb||""))}" src="${it.url}"></video>`}
         <div style="flex:1;min-width:0">
         <div style="font-weight:600;font-size:calc(12.5px * var(--fsc,1));overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.file)}</div>
         <div class="chips" style="margin-top:3px">${it.params&&it.params.flow?`<span style="border-color:var(--accent);color:var(--accent)">🌊 ${esc(it.params.flow)}</span>`:""}
@@ -4582,8 +4627,8 @@ function renderMediaLib(){
       const ovL=it.meta?`<button class="btn sm" style="position:absolute;left:6px;top:6px;z-index:2" onclick="showDetail('${it.dir}','${it.file}')">ℹ️ 詳細</button>`:"";
       const isImgPick=(ML_PICK===isPickOrig||ML_PICK===ciPick);
       const ovR=isBench?`<button class="btn sm primary" style="position:absolute;right:6px;top:6px;z-index:2" onclick="mlPick(${i})">✔ 加入參考</button>`:(ML_VID_EXT.test(it.file)||ML_IMG_EXT.test(it.file))?`<button class="btn sm primary" style="position:absolute;right:6px;top:6px;z-index:2" onclick="mlPick(${i})">${isImgPick?(ML_IMG_EXT.test(it.file)?"✔ 選擇此圖":"✔ 用首幀"):"✔ 選擇此影片"}</button>`:"";
-      const aud=ML_AUD_EXT.test(it.file);/* 音訊:🎵 磚代替 <video>(無畫面,poster 會破圖) */
-      d.innerHTML=`<div style="position:relative">${aud?`<div style="width:100%;aspect-ratio:16/9;background:var(--panel);display:flex;align-items:center;justify-content:center;font-size:calc(30px * var(--fsc,1))">🎵</div>`:`<video controls preload="metadata" playsinline poster="${esUrl(esc(it.thumb||""))}" src="${it.url}" style="width:100%;background:#000"></video>`}${ovL}${ovR}</div>
+      const aud=ML_AUD_EXT.test(it.file),img=ML_IMG_EXT.test(it.file);/* 音訊:🎵 磚代替 <video>(無畫面,poster 會破圖);圖片:<img> 顯示(點一下放大),不要套影片播放器 */
+      d.innerHTML=`<div style="position:relative">${aud?`<div style="width:100%;aspect-ratio:16/9;background:var(--panel);display:flex;align-items:center;justify-content:center;font-size:calc(30px * var(--fsc,1))">🎵</div>`:img?`<img src="${it.url}" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover;background:#000;cursor:zoom-in" title="點擊放大" onclick="mlZoomImg(this.src)">`:`<video controls preload="metadata" playsinline poster="${esUrl(esc(it.thumb||""))}" src="${it.url}" style="width:100%;background:#000"></video>`}${ovL}${ovR}</div>
         <div class="body"><div class="p">${esc(it.prompt||it.file)}</div>
         ${it.params&&it.params.flow?`<div class="chips"><span style="border-color:var(--accent);color:var(--accent);font-weight:600">🌊 ${esc(it.params.flow)}</span></div>`:""}
         <div class="chips"><span>${esc(it.created||"")}</span><span>${it.size_mb}MB</span>${elap(it)}</div></div>`;
@@ -4691,7 +4736,7 @@ function fxWatch(tid){
           box.appendChild(v);
           toast("🎭 修臉完成 — 右側即成片");return}}
       catch(e){}
-      fxOutMsg("✅ 已完成 — 成片路徑取得失敗,請到作品庫查看");
+      fxOutMsg("✅ 已完成 — 成片路徑取得失敗,請到媒體庫查看");
     }else if(ev.data==="cancelled"){fxOutMsg("任務已取消")}
     else{fxOutMsg("任務失敗:"+ev.data+" — 詳情見佇列頁日誌")}});}
 function fxGrabFrame(silent){
@@ -5097,7 +5142,7 @@ async function isSubmit(){
     }
     if(!tasks.length)return;
     IS.outTask=tasks[tasks.length-1].task_id;IS.outBatch=tasks;
-    isStatus("已入列 "+tasks.length+" 個模型 — 進度在佇列頁,成片在作品庫 › 圖片");
+    isStatus("已入列 "+tasks.length+" 個模型 — 進度在佇列頁,成片在媒體庫 › 圖片");
     toast((tasks.length>1?"🌊 多模型圖片換人已入列 "+tasks.length+" 個":"🖼 圖片換人已入列"));
     /* 超分接力(只接最後一個?官方是單任務;多模型時接全部最後一筆,避免重疊) */
     const ups=$("is-upscaler").value;
@@ -5125,7 +5170,7 @@ async function isChain(tasks,ups){
   }
 }
 /* ---- 🧍 角色圖(三視圖)/ 服裝提取:一張角色照 → 全身轉面參考圖 或 ghost mannequin 服裝圖。走 kind=image(H3-Image,--frames 1 出 PNG),
-   身份由 ref_items 鎖住(可選第二張臉部特寫 @0.92mp 當 <Picture 1> 治臉崩),提示詞只負責姿勢/服裝/版面;成品在 作品庫›圖片(img_*)。
+   身份由 ref_items 鎖住(可選第二張臉部特寫 @0.92mp 當 <Picture 1> 治臉崩),提示詞只負責姿勢/服裝/版面;成品在 媒體庫›圖片(img_*)。
    所有多視圖模板共用同一句漸層灰背景(CI_BG);選項參數自動記憶(localStorage.ktCi)。 ---- */
 const CI={prev:""};/* prev=上次自動生成的提示詞:選項變動只覆蓋「未手改」的提示詞,手改後要按「重組」才還原 */
 const CI_IMG_RE=/\.(png|jpe?g|webp|bmp|gif)$/i;
@@ -5215,7 +5260,7 @@ async function ciGen(){
     ref_items:refs,
     title:(cl?"服裝提取 ":"角色圖 ")+String(it.name||"").slice(-30),flow:cl?"🧍 服裝提取":"🧍 角色圖"});
     if(r.error)return toast("提交失敗:"+r.error,true);
-    toast("已入列:"+r.task_id+" — 完成後到「作品庫 › 圖片」查看");goTab("queue");
+    toast("已入列:"+r.task_id+" — 完成後到「媒體庫 › 圖片」查看");goTab("queue");
   }catch(e){toast("提交失敗:"+e.message,true)}
   finally{$("ci-go").disabled=false}
 }
@@ -5659,7 +5704,7 @@ function ssRenderGroup(t){
   $("ss-cur").innerHTML=`<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center">
       <span class="meta">${shots.length} 個鏡頭 · ${esc(g)}</span>
       <span style="flex:1"></span>
-      <button class="btn sm primary" onclick="goTab('lib');libKind='shots';document.querySelectorAll('#libFilter button').forEach(x=>x.classList.toggle('on',x.dataset.k==='shots'));loadGallery()">→ 作品庫</button>
+      <button class="btn sm primary" onclick="goTab('lib');libKind='shots';document.querySelectorAll('#libFilter button').forEach(x=>x.classList.toggle('on',x.dataset.k==='shots'));loadGallery()">→ 媒體庫</button>
       <button class="btn sm" onclick="openFolder('outputs/shots/${esc(g)}')">📂</button>
     </div>
     <div class="ssgrid">${cards}</div>`;
@@ -5671,7 +5716,7 @@ function ssLoopToggle(i,btn){
   v.loop=!v.loop;btn.classList.toggle("on",v.loop);card.classList.toggle("loop-on",v.loop);
   btn.title=v.loop?"取消循環":"循環播放這一鏡";
 }
-/* 從作品庫「▶ 播放」載入某組時,捲到該鏡卡片(每卡自帶控制器,可直接按播放) */
+/* 從媒體庫「▶ 播放」載入某組時,捲到該鏡卡片(每卡自帶控制器,可直接按播放) */
 function ssPlayShot(i){
   const el=document.getElementById("ss-card-"+Math.max(0,i||0));
   if(el&&el.scrollIntoView)el.scrollIntoView({block:"center",behavior:"smooth"});
@@ -5900,7 +5945,7 @@ function dlRenderDone(t){
   cur.innerHTML=(links||`<div class="meta">完成:${esc(t.out_rel||"")}</div>`)
     +`<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
         <button class="btn sm" onclick="dlOpenFolder()">📂 開資料夾</button>
-        <button class="btn sm" onclick="dlGoLib()">→ 作品庫</button>
+        <button class="btn sm" onclick="dlGoLib()">→ 媒體庫</button>
         <button class="btn sm" onclick="dlToV2T(this)" title="把這個影片帶去「視頻轉文字」">🎥 轉文字</button>
       </div>`;
 }
@@ -6538,7 +6583,7 @@ async function cmSubmit(){
       strength:parseFloat($("cm-strength").value||100)/100,
       title:"色彩校準 "+CM.video.file,flow:"🎨 色彩校準"});
     if(r&&r.error)toast("提交失敗:"+r.error,true);
-    else{$("cm-status").textContent="已入列,進度在佇列頁";toast("🎨 色彩校準已入列(完成後進作品庫)")}
+    else{$("cm-status").textContent="已入列,進度在佇列頁";toast("🎨 色彩校準已入列(完成後進媒體庫)")}
   }catch(e){toast("提交失敗:"+e.message,true)}
   btn.disabled=false;
 }
@@ -7217,7 +7262,7 @@ async function swSubmit(){
       const tid=r&&(r.task_id||(r.tasks&&r.tasks[0]&&r.tasks[0].task_id));
       if(tid){SW.outTask=tid;SW.out=null;swRenderOut()}
       if(ups&&tid){$("sw-status").textContent="換人進行中 — 完成後自動接力超分(請保持本頁開啟)";swChain(tid,ups)}
-      else{$("sw-status").textContent="已入列 — 進度在佇列頁,成片在作品庫 › 替換";toast("🎭 換人任務已入列")}}}
+      else{$("sw-status").textContent="已入列 — 進度在佇列頁,成片在媒體庫 › 替換";toast("🎭 換人任務已入列")}}}
   catch(e){toast("提交失敗:"+e.message,true)}
   btn.disabled=false}
 /* 超分接力:輪詢換人任務,完成即入列 upscale(失敗不影響換人成片) */
@@ -8162,7 +8207,7 @@ async function testMcp(){
 }
 
 /* ---------- status & polling ---------- */
-let REPO_SIG=-1;/* 作品庫自動更新:done+failed 計數變化即重載(複用 3s 狀態輪詢,無新增請求) */
+let REPO_SIG=-1;/* 媒體庫自動更新:done+failed 計數變化即重載(複用 3s 狀態輪詢,無新增請求) */
 let TASK_SIG={done:-1,failed:-1};/* 全域任務完成音:偵測 done/failed 計數跳動(不分頁面) */
 async function loadStatus(){
   try{const s=await api("/api/status");
@@ -8217,7 +8262,7 @@ $("termStop").onclick=async()=>{for(const id of [...termRunning]){try{await api(
 $("termClear").onclick=()=>{$("termOut").textContent=""};
 termPrint("終端模式:直接輸入 tela 子命令(無需 tela 前綴)。\n例:--help(完整用法)| doctor | quantize --in a.safetensors -o b.safetensors --format int4\n--help / --version 即時執行;render / refmod / quantize / serve / doctor 進入佇列串行執行。");
 
-/* ---------- 測試台(6 家族 × REF2VA/FL2VA,參數 = 17862 /api/preview-cmd 權威解析:INT4 底座 + w4a8 + vae-dec int8 + LoRA :branch;pih3 用 INT8 底座 + 16gb;lightx2v REF2VA 因 Ref2VA-Acc-8Step(tela) 內含權重覆蓋,改用 INT8 底座 + :fold(引擎硬性要求);czx15/native25 兩模式無 LoRA 同 17862) ---------- */
+/* ---------- 測試台(7 家族 × REF2VA/FL2VA,參數 = 17862 /api/preview-cmd 權威解析:INT4 底座 + w4a8 + vae-dec int8 + LoRA :branch;pih3 用 INT8 底座 + 16gb;lightx2v REF2VA 因 Ref2VA-Acc-8Step(tela) 內含權重覆蓋,改用 INT8 底座 + :fold(引擎硬性要求);czx15/native25 兩模式無 LoRA 同 17862;studio2p = 官方 TELA Studio 二采組合,lu 欄位由 benchApplyFields 套用) ---------- */
 const BENCH_FAMILIES={
  lightx2v:{label:"LightX2V 8步",sub:"FL2VA 主力穩態",badge:"首推",modes:{
   /* Ref2VA-Acc-8Step(tela) 內含 DiT 直接權重覆蓋(reshape_weight/diff_b,讀檔頭實測 52 鍵),引擎拒絕 :branch+INT4:
@@ -8270,7 +8315,21 @@ const BENCH_FAMILIES={
     sampler:"piflow",steps:4,cfg:1,shift:"6/3",knots:"",spark:"on",sc:"off",crf:16},
   fl2va:{btn:"FL2VA(文生)",ckpt:"minimax_h3_fl2va_pruned_int8_convrot.safetensors",
     lora:"none",lorast:1,lmode:"",dwd:"pi_h3_1_5_4step_dwd_adapter_int8_convrot.safetensors",ditq:"int8",vaeq:"int8",vram:"16gb",winmode:"auto",
-    sampler:"piflow",steps:4,cfg:1,shift:"",knots:"",spark:"on",sc:"off",crf:16}}}};
+    sampler:"piflow",steps:4,cfg:1,shift:"",knots:"",spark:"on",sc:"off",crf:16}}},
+ studio2p:{label:"官方 Studio 二采 6步",sub:"INT4 · Pika + refine@0.45",badge:"二采",modes:{
+  /* 移植自官方 TELA Studio 實測可出的組合(12/16 官方 INT4+w4a8 配方四檔對照:refine@0.45 零格紋、真細節 +19%;
+     16px 格紋是 8 步蒸餾 int8 底座與重建段的交互產物,與本配方無關)。lu=二采參數,由 benchApplyFields 套用;
+     12/16 複雜場景(舊書店)五檔掃描:sweet spot = refine 0.45 ×2(細節 +12% 無格紋);0.7 蠟感無增益;×3 起格反不如不開;
+     anyflow2 同 INT4+branch 底座亦零格紋 → 二采乾淨與否取決於底座(INT4+branch OK / int8 蒸餾 fold 起格),非 Pika 限定。
+     VRAM 注意:×2 二采在 24GB 機用時約 5~6 倍,適合成品定稿用 */
+  ref2va:{btn:"Ref2VA(多參考)",ckpt:"minimax-h3-ref2va-int4.safetensors",
+    lora:"pika_h3_flex_ref2va_v1_bf16.safetensors",lorast:1,lmode:"branch",ditq:"w4a8",vaeq:"int8",
+    sampler:"lcm",steps:0,cfg:1,shift:"",knots:"1.0,0.972973,0.923077,0.8,0.571429,0.333333,0.0",spark:"on",sc:"off",crf:16,
+    lu:{model:"minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",mode:"refine",denoise:"0.45",scale:"2"}},
+  fl2va:{btn:"FL2VA(文生)",ckpt:"minimax-h3-fl2va-int4.safetensors",
+    lora:"minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",lorast:1,lmode:"branch",ditq:"w4a8",vaeq:"int8",
+    sampler:"lcm",steps:0,cfg:1,shift:"",knots:"1.0,0.972973,0.923077,0.8,0.571429,0.333333,0.0",spark:"on",sc:"off",crf:16,
+    lu:{model:"minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",mode:"refine",denoise:"0.45",scale:"2"}}}}};
 let benchFamily="lightx2v",benchMode="fl2va";/* 無參考媒體默認 FL2VA;掛上參考自動切 REF2VA(benchAutoMode) */
 const benchRecipe=()=>BENCH_FAMILIES[benchFamily].modes[benchMode];
 let benchTask=null,benchES=null,benchInited=false;
@@ -8311,7 +8370,7 @@ async function benchUploadRefs(files){
     toast("已上傳 "+r.items.length+" 個參考媒體");
   }catch(e){toast("上傳失敗:"+e.message,true)}
 }
-/* 作品庫/媒體庫 → 測試台參考媒體:openMediaLib(benchPickRef) 多選模式(按「✔ 加入參考」不關窗,可連續選)。
+/* 媒體庫 → 測試台參考媒體:openMediaLib(benchPickRef) 多選模式(按「✔ 加入參考」不關窗,可連續選)。
    項目帶 dir(縮圖 /api/thumb 與原檔路徑用),path 為絕對路徑(引擎直接可用,與換人面板同法) */
 function benchPickRef(it){
   const sl=slot("bench_refs");
@@ -8608,6 +8667,19 @@ function benchApplyFields(r){
   $("b-steps").value=r.steps;$("b-cfg").value=r.cfg;
   $("b-shift").value=r.shift;$("b-knots").value=r.knots;
   $("b-spark").value=r.spark;$("b-sc").value=r.sc;$("b-crf").value=r.crf;
+  /* 二采由配方自帶:有 lu → 開啟並套用(官方 Studio 二采家族);無 lu → 回關閉。
+     家族=完整配方:切家族/切模式/多流提交均由配方決定,不留手動殘值(手動值只對當前狀態有效) */
+  const blo=$("bl-on");
+  if(blo){
+    blo.checked=!!r.lu;
+    if(r.lu){
+      benchEnsureOpt($("bl-model"),r.lu.model);$("bl-model").value=r.lu.model||BL_DEFAULTS.model;
+      $("bl-mode").value=r.lu.mode||"refine";$("bl-s1").value="";$("bl-s2").value="";$("bl-sigma").value=BL_DEFAULTS.sigma;
+      $("bl-denoise").value=r.lu.denoise!=null?String(r.lu.denoise):BL_DEFAULTS.denoise;
+      $("bl-scale").value=String(r.lu.scale||"2");$("bl-size").value="";
+    }
+    benchLatentSync();
+  }
   benchSyncMedia();benchSyncScale();
 }
 function benchRenderModes(){
@@ -8659,10 +8731,11 @@ function benchReset(){
   set("b-rtokens","");set("b-rtokensx","");set("b-rmask","");
   const bo=$("bs-on");if(bo)bo.checked=false;
   set("bs-engine","relayvsr");set("bs-scale","x2");set("bs-quant","");set("bs-int","");benchSyncScale();
-  const blo=$("bl-on");if(blo)blo.checked=false;/* 二采回默認:refine(A/B實測畫質最佳+零漂移)+σ0.5(供split)+denoise0.45+自動拆分+×2+官方模型(存在才選) */
-  set("bl-mode","refine");set("bl-s1","");set("bl-s2","");set("bl-sigma","0.5");set("bl-denoise","0.45");set("bl-scale","2");set("bl-size","");
+  if(!(benchRecipe()||{}).lu){/* 二采回官方默認:split(自動拆分)+σ0.5+denoise0.45(供refine)+×2+官方模型(存在才選);帶 lu 的家族保留配方值(benchApplyFields 已套用) */
+  const blo=$("bl-on");if(blo)blo.checked=false;
+  set("bl-mode","split");set("bl-s1","");set("bl-s2","");set("bl-sigma","0.5");set("bl-denoise","0.45");set("bl-scale","2");set("bl-size","");
   const blm=$("bl-model");if(blm){const d=Array.from(blm.options).find(x=>x.value===BL_DEFAULTS.model&&!x.disabled);if(d)blm.value=BL_DEFAULTS.model}
-  try{localStorage.removeItem("ktBenchLatent")}catch(e){}
+  try{localStorage.removeItem("ktBenchLatent")}catch(e){}}
   benchLatentSync();
   set("b-winframes",141);set("b-winoverlap",39);
   /* 輸出規格也回默認(獨立於配方,重置時一併清掉記憶) */
@@ -8682,7 +8755,7 @@ function benchFlowFields(){
   /* 提示詞三欄(原始/EN 優化/中文譯本,|| 分段含在文字內)隨工作流一起保存 */
   for(const pid of["b-prompt","b-popt","b-popt-zh"]){const el=$(pid);if(el)F[pid]=el.value}
   /* 參考媒體(含 :size 後綴與順序 = <Picture/Video/Audio N> 編號)、外部音軌、LLM 設定檔 */
-  try{F.refs=slot("bench_refs").items.map(x=>({name:x.name||"",path:x.path||"",url:x.url||"",dir:x.dir||"",size:x.size||"",ret:retValid(x),w:x.w||0,h:x.h||0}))}catch(e){}/* dir:作品庫導入項目的縮圖目錄,快照必須帶回(還原端 {...x} 已透傳) */
+  try{F.refs=slot("bench_refs").items.map(x=>({name:x.name||"",path:x.path||"",url:x.url||"",dir:x.dir||"",size:x.size||"",ret:retValid(x),w:x.w||0,h:x.h||0}))}catch(e){}/* dir:媒體庫導入項目的縮圖目錄,快照必須帶回(還原端 {...x} 已透傳) */
   F.audio_file=BENCH_AUDIO||"";
   try{F["b-popt-prof"]=String(($("b-popt-prof")||{}).value||"")}catch(e){}
   return F;
@@ -8781,7 +8854,7 @@ function benchSyncScale(){
   const base=benchLatentOn()?benchLatentTarget():ktSize($("b-aspect").value,$("b-mp").value);/* 二采開著時,超分輸入=二采輸出 */
   const [w,h]=base;const k=($("bs-scale").value==="x4")?4:2;
   const eng=$("bs-engine");const label=eng.selectedOptions[0]?eng.selectedOptions[0].text:eng.value;
-  el.textContent="輸入:"+(benchLatentOn()?"二采後 "+w+"×"+h+" → ":"")+label+" → "+(w*k)+"×"+(h*k)+"(主任務完成後自動接力,輸出到 outputs/upscale/ 進作品庫)";
+  el.textContent="輸入:"+(benchLatentOn()?"二采後 "+w+"×"+h+" → ":"")+label+" → "+(w*k)+"×"+(h*k)+"(主任務完成後自動接力,輸出到 outputs/upscale/ 進媒體庫)";
 }
 async function benchStartUpscale(tid){
   try{
@@ -8793,7 +8866,7 @@ async function benchStartUpscale(tid){
     $("b-status").textContent="超分接力:提交中…";
     const r=await post("/api/generate/upscale",{input_path:abs,upscaler:$("bs-engine").value,upscaler_mods:benchScaleMods(),title:"測試台超分"});
     if(r.error){$("b-status").textContent="超分提交失敗:"+r.error;toast("超分提交失敗:"+r.error,true);return}
-    $("b-status").textContent="✅ 生成完成;超分任務 "+(r.task_id||"")+" 已入列(獨立執行,完成後進作品庫)";
+    $("b-status").textContent="✅ 生成完成;超分任務 "+(r.task_id||"")+" 已入列(獨立執行,完成後進媒體庫)";
     toast("已發起超分接力任務");
     if(r.task_id){try{const es=new EventSource(esUrl("/api/logs/stream/"+r.task_id));
       es.addEventListener("end",ev=>{es.close();if(ev.data==="done")benchFetchResult(r.task_id,"超分")});}catch(e){}}
@@ -8803,16 +8876,23 @@ $("bs-on").addEventListener("change",()=>{benchSyncScale();benchLatentChain();be
 ["bs-engine","bs-scale","bs-quant","bs-int"].forEach(id=>$(id).addEventListener("change",()=>{benchSyncScale();benchLatentChain();benchPreview()}));
 /* ---------- 測試台:潛空間二采 SelfLift(--latent-upscaler,引擎 v0.5.20+;移植自 Tela-H3-Studio) ---------- */
 const BL_IDS=["bl-on","bl-model","bl-mode","bl-s1","bl-s2","bl-sigma","bl-denoise","bl-scale","bl-size"];
-const BL_DEFAULTS={on:false,model:"minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",mode:"refine",s1:"",s2:"",sigma:"0.5",denoise:"0.45",scale:"2",size:""};
+const BL_DEFAULTS={on:false,model:"minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",mode:"split",s1:"",s2:"",sigma:"0.5",denoise:"0.45",scale:"2",size:""};
 function benchLatentOn(){const c=$("bl-on");return !!(c&&c.checked)}
 function ktAutoSplit(t){/* 與 engine._auto_split_latent_steps 同表(僅供 UI 提示,權威在服务端) */
   t=parseInt(t||0);if(t<2)return[2,1];
   const P={2:[1,1],3:[2,1],4:[3,1],5:[3,2],6:[4,2],8:[6,2],15:[10,5],25:[17,8]};
   if(P[t])return P[t];const s2=Math.max(1,Math.round(t*0.3));return[Math.max(1,t-s2),s2]}
+function ktInferDefaultSteps(){/* 與 engine._infer_default_total_steps 同表:steps 留空時按 LoRA 家族推總步數(僅供 split 自動拆分提示) */
+  const lr=(typeof BENCLORAS!=="undefined"?BENCLORAS:[]).map(r=>String(r.path||"").toLowerCase()).join(" ");
+  const ck=String(($("b-ckpt")||{}).value||"").toLowerCase();
+  if(lr.includes("anyflow2")||lr.includes("dwd"))return 4;
+  if(lr.includes("lightx2v")||lr.includes("fasth3"))return 8;
+  if(lr.includes("pika")||lr.includes("ref2va"))return 6;
+  if(!lr.trim())return 25;return 0}
 function benchLatentTotal(){/* 與 engine._latent_total_steps 同優先序:knots 節點數-1 優先於 steps(czx15/pika6 家族必用) */
   const k=String($("b-knots").value||"").trim();
   if(k){const n=k.split(",").filter(x=>x.trim()).length-1;if(n>=2)return n}
-  return parseInt($("b-steps").value||"0",10)||0}
+  return (parseInt($("b-steps").value||"0",10)||0)||ktInferDefaultSteps()}
 function benchLatentStepsHint(){
   const s1=parseInt($("bl-s1").value||0,10),s2=parseInt($("bl-s2").value||0,10);
   if(s1>0&&s2>0)return s1+"+"+s2;
@@ -8829,6 +8909,14 @@ function benchLatentChain(){
   if(!benchLatentOn()){el.textContent="";return}
   const [tw,th]=benchLatentTarget();const mode=$("bl-mode").value;
   let s="二采後:"+tw+"×"+th+"("+(mode==="split"?"split "+benchLatentStepsHint():mode==="refine"?"refine denoise="+($("bl-denoise").value||"0.45"):"純直放")+")";
+  if(mode==="refine"){/* 官方公式:二段重建步數 = max(min(總步數,4), ceil(總步數×denoise)) */
+    const base=benchLatentTotal(),dn=parseFloat($("bl-denoise").value||"0.45")||0.45;
+    if(base>=1){const st2=Math.max(Math.min(base,4),Math.ceil(base*dn));
+      s+=" · 二段重建約 "+st2+" 步(至少 4 步)";
+      if(base<=8&&dn>0.4)s+=" ⚠ 低步數+denoise>0.4 實測起格,建議 ≤0.25"}}
+  if(mode==="split"){const s1=parseInt($("bl-s1").value||0,10),s2=parseInt($("bl-s2").value||0,10),tot=benchLatentTotal();
+    if(s1>0&&s2>0&&tot>=2&&s1+s2!==tot)s+=" ⚠ S1+S2="+(s1+s2)+" ≠ 總步數 "+tot+"(官方規則:須相等)";
+    if((($("b-winmode")||{}).value||"")==="custom")s+=" ⚠ split 與自訂分窗互斥(官方硬性衝突)"}
   if(benchUpscaleOn()){const k=($("bs-scale").value==="x4")?4:2;s+=" → 像素超分×"+k+" → "+(tw*k)+"×"+(th*k)}
   if(Math.max(tw,th)>3840)s+=" ⚠ 超過 4K,接力超分可能爆顯存";/* 源碼判據:單邊 >3840 */
   el.textContent=s}
@@ -8844,12 +8932,12 @@ function benchSaveLatent(){try{const o={};BL_IDS.forEach(k=>{const e=$(k);if(e)o
 function benchLoadLatent(){try{const o=JSON.parse(localStorage.ktBenchLatent||"{}");
   BL_IDS.forEach(k=>{const e=$(k);if(!e||o[k]==null)return;if(e.type==="checkbox")e.checked=!!o[k];else e.value=o[k]});
   const el=$("bl-model");if(el&&el.options.length&&el.selectedOptions[0]&&el.selectedOptions[0].disabled){const ok=Array.from(el.options).find(x=>!x.disabled);if(ok)el.value=ok.value}}catch(e){}}/* 記憶值若已缺檔 → 回退第一個可用 */
-function benchLatentResetDefaults(){/* 還原二采欄位為實測默認(不動開關):refine+σ0.5(供split)+denoise0.45+自動拆分+×2 */
+function benchLatentResetDefaults(){/* 還原二采欄位為官方默認(不動開關):split+自動拆分+σ0.5+denoise0.45(供refine)+×2 */
   const s=(id,v)=>{const el=$(id);if(el)el.value=v};
   s("bl-mode",BL_DEFAULTS.mode);s("bl-s1",BL_DEFAULTS.s1);s("bl-s2",BL_DEFAULTS.s2);
   s("bl-sigma",BL_DEFAULTS.sigma);s("bl-denoise",BL_DEFAULTS.denoise);s("bl-scale",BL_DEFAULTS.scale);s("bl-size",BL_DEFAULTS.size);
   const blm=$("bl-model");if(blm){const d=Array.from(blm.options).find(x=>x.value===BL_DEFAULTS.model&&!x.disabled);if(d)blm.value=BL_DEFAULTS.model}
-  benchLatentSync();benchSaveLatent();toast("已還原二采默認(refine · denoise 0.45 · ×2)");
+  benchLatentSync();benchSaveLatent();toast("已還原二采默認(split · 自動拆分 · ×2)");
 }
 function benchFillLatentModels(){/* 下拉只填一次;缺檔標灰不可選 */
   const el=$("bl-model");if(!el||el.options.length)return;
@@ -8985,7 +9073,7 @@ async function benchRun(){
     benchES=new EventSource(esUrl("/api/logs/stream/"+benchTask));
     benchES.onmessage=e=>{$("b-log").textContent+=e.data+"\n";$("b-log").scrollTop=$("b-log").scrollHeight};
     benchES.addEventListener("end",ev=>{benchES.close();benchES=null;$("b-run").disabled=false;$("b-cancel").style.display="none";
-      $("b-status").textContent=ev.data==="done"?"✅ 完成 — 輸出在右側成品欄與「作品庫」":"任務結束:"+ev.data;
+      $("b-status").textContent=ev.data==="done"?"✅ 完成 — 輸出在右側成品欄與「媒體庫」":"任務結束:"+ev.data;
       if(ev.data==="done"){try{KT_SOUND.playEvent("task_done")}catch(_){}
         benchFetchResult(benchTask,"生成");if(benchUpscaleOn())benchStartUpscale(benchTask)}
       else{const s=$("bo-status");if(s)s.textContent=ev.data==="cancelled"?"任務已取消":"任務失敗:"+ev.data;
@@ -9101,7 +9189,7 @@ $("mf-go").onclick=async()=>{
       }});}catch(e){}});
 };
 function openCmpModal(){openCmpWith(BENCH_OUTS)}
-/* 共用比較彈窗:滿屏、等比例分格、底部聯動播放(測試台成品與作品庫勾選都走這裡) */
+/* 共用比較彈窗:滿屏、等比例分格、底部聯動播放(測試台成品與媒體庫勾選都走這裡) */
 const CMP = {playing: false, dragging: false, loop: false, cells: 0};
 function openCmpWith(items, emptyMsg) {
   const n = (items || []).length;

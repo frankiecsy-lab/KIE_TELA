@@ -7,7 +7,7 @@ KIETELA WEBUI v0.3.0 — FastAPI 路由層。
 角色替換(swap/edit/remake)、RelayVSR/SeedVR2 放大(新引擎)、潜空间 --request、
 局部重繪+FaceFix、RefMod 編譯、量化(含 act-scales/hessians/hadamard)、
 tela serve 常駐伺服器管理、模型下載目錄(官方全 catalog)、提示詞庫、工作流卡
-(含 ComfyUI 匯入)、佇列控制、作品庫(縮圖/重跑/刪除)、上傳、LLM 提示詞助手、
+(含 ComfyUI 匯入)、佇列控制、媒體庫(縮圖/重跑/刪除)、上傳、LLM 提示詞助手、
 tela doctor、MCP(21 工具)。
 """
 from __future__ import annotations
@@ -1503,7 +1503,7 @@ def api_logs_clear(request: Request) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# 作品庫 / 上傳 / 資料夾
+# 媒體庫 / 上傳 / 資料夾
 # ---------------------------------------------------------------------------
 @app.get("/api/gallery")
 def api_gallery(request: Request, kind: str = "all", limit: int = 120) -> dict[str, Any]:
@@ -1904,6 +1904,7 @@ def api_comfy_workflow_detail(wid: str) -> Any:
                 "requires": wf.get("requires") or {},
                 "color_choices": [{"value": v, "label": t} for v, t in comfyflow.COLMODE_CHOICES],
                 "lora_switch": wf.get("lora_switch") or {},
+                "param_presets": wf.get("param_presets") or [],
                 "categories": comfyflow.CAT_LABELS}
     except Exception as exc:
         return JSONResponse({"error": str(exc)[:300]}, status_code=404)
@@ -1937,6 +1938,18 @@ def api_comfy_workflow_preset(request: Request, body: dict = Body(...)) -> Any:
                         "note": str(pres.get("note") or "")})
             ls["presets"] = cur
             kite["lora_switch"] = ls
+        elif kind == "param":
+            # 通用參數預設:preset = {name, values:{參數id:值}, note}
+            cur = [p for p in (kite.get("param_presets") or []) if isinstance(p, dict)]
+            name = str(pres.get("name") or "").strip()[:40]
+            vals = pres.get("values")
+            if not name or not isinstance(vals, dict) or not vals:
+                raise ValueError("預設需要 name 與 values")
+            cur = [p for p in cur if str(p.get("name")) != name]
+            cur.append({"name": name,
+                        "values": {str(k): v for k, v in vals.items()},
+                        "note": str(pres.get("note") or "")})
+            kite["param_presets"] = cur
         else:
             kite[kind] = pres
         extra["kietela"] = kite
@@ -1944,6 +1957,7 @@ def api_comfy_workflow_preset(request: Request, body: dict = Body(...)) -> Any:
         comfyflow.save_workflow(wf["file"], doc)
         wf2 = comfyflow.load(wid)
         return {"ok": True, "lora_switch": wf2.get("lora_switch") or {},
+                "param_presets": wf2.get("param_presets") or [],
                 "workflow": wid, "presets": kind}
     except Exception as exc:
         return JSONResponse({"error": str(exc)[:300]}, status_code=400)

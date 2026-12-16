@@ -67,9 +67,10 @@ def main() -> None:
     bad = library.refmod_meta("__does_not_exist__")
     ok(bad.get("error"), "missing refmod returns error field")
 
-    # API
+    # API(直接簽發 token,不依賴 admin 密碼;與 _smoke_comfy 同法)
     c = TestClient(app.app)
-    h = {"Authorization": f"Bearer {c.post('/api/auth/login', json={'username': 'admin', 'password': 'admin'}).json()['access_token']}"}
+    from kietela import auth
+    h = {"Authorization": f"Bearer {auth._issue_pair('admin')['access_token']}"}
     n = (single or names[0])
     r = c.get(f"/api/refmods/{n}/meta", headers=h)
     ok(r.status_code == 200, "API meta 200")

@@ -98,9 +98,10 @@ def main() -> None:
     r3 = comfy.probe({"host": "127.0.0.1", "port": 18290})
     ok(not r3.get("ok") and "連不上" in str(r3.get("error")), "probe: 未開端口 → 清楚的失敗訊息")
 
-    # 3. 儲存與默認(透過 API)
+    # 3. 儲存與默認(透過 API;直接簽發 token,不依賴 admin 密碼)
     c = TestClient(app.app)
-    tok = c.post("/api/auth/login", json={"username": "admin", "password": "admin"}).json()["access_token"]
+    from kietela import auth
+    tok = auth._issue_pair("admin")["access_token"]
     h = {"Authorization": f"Bearer {tok}"}
     body = {"servers": [
         {"name": "本機", "host": "http://127.0.0.1:8188", "port": 8188},
