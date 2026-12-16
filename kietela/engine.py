@@ -676,6 +676,16 @@ def _common_flags(params: dict[str, Any], cfg: dict[str, Any], preset_active: bo
         v = _q(params, key)
         if v not in (None, "", "auto"):
             flags += [f"--{key}", str(v)]
+    # --- 组合引导 / 跳层引导 / 元数据输出(v0.5.21+;空/off/none=不传,同官方 Studio) ---
+    g = str(_q(params, "guidance", "") or "").strip()
+    if g and g.lower() not in ("off", "none"):
+        flags += ["--guidance", g]
+    slg = str(_q(params, "slg", "") or "").strip()
+    if slg and slg.lower() not in ("off", "none"):
+        flags += ["--slg", slg]
+    mm = str(_q(params, "metadata_mode", "") or "").strip().lower()
+    if mm in ("sidecar", "none"):  # embed=引擎默認不傳(Studio 同法)
+        flags += ["--metadata", mm]
     dd = str(_q(params, "diff_diffusion", cfg.get("diff_diffusion", "")) or "")
     if dd in ("auto", "on", "off"):  # auto=羽化邊緣自動 Differential Diffusion(17862 重繪解析即傳 auto)
         flags += ["--diff-diffusion", dd]
@@ -2327,6 +2337,30 @@ def validate_params(kind: str, params: dict[str, Any]) -> list[str]:
             w.append("--dub 需音軌模式 generate(只重配音軌;none/forced 會被引擎拒絕)")
         if p.get("canvas_path") or p.get("latent_upscaler") or p.get("controlnet") or p.get("dwd_adapter"):
             w.append("--dub 與重繪/二采超分/ControlNet/DWD 互斥(配音不改畫面,請先關閉這些)")
+    # --- 組合引導 --guidance / 跳層引導 --slg / 元數據 --metadata 守衛(語義對齊官方 Studio) ---
+    g = str(p.get("guidance") or "").strip()
+    slg = str(p.get("slg") or "").strip()
+    g_on = bool(g) and g.lower() not in ("off", "none")
+    s_on = bool(slg) and slg.lower() not in ("off", "none")
+    if g_on:
+        if _engine_has_flag("--guidance") is False:
+            w.append("⚠ 新引擎:當前引擎不支援 --guidance 組合引導(需較新引擎)")
+        if (_num(p.get("cfg"), float, 1.0) or 1.0) <= 1.0:
+            w.append("--guidance 僅在 CFG > 1.0 時生效(當前 CFG ≤ 1,引擎會直接拒絕;蒸餾配方不適用)")
+    if s_on:
+        if _engine_has_flag("--slg") is False:
+            w.append("⚠ 新引擎:當前引擎不支援 --slg 跳層引導(需較新引擎)")
+        if p.get("controlnet"):
+            w.append("--slg 與 ControlNet 互斥:被跳過的層沒有殘差可注入,引擎會拒絕")
+    if (g_on or s_on):
+        wm = str(p.get("window_mode") or "").strip().lower()
+        if wm == "custom":
+            w.append("--guidance/--slg 僅支持單次整段直出,自訂分窗會被引擎拒絕(請改「單次直出」)")
+        elif wm != "auto" and (_num(p.get("seconds"), float, 0) or 0) * 24.8 > 141:
+            w.append("--guidance/--slg 不支持分窗:此時長超過 1 窗(141 幀),引擎默認會自動分窗而拒絕——請改「單次直出」或縮短時長")
+    mm = str(p.get("metadata_mode") or "").strip().lower()
+    if mm in ("sidecar", "none") and _engine_has_flag("--metadata") is False:
+        w.append("⚠ 新引擎:當前引擎不支援 --metadata(需較新引擎)")
 
     # --- 新引擎功能(基準 v0.5.18;實際引擎版本更新時不再誤報) ---
     nf = NEW_ENGINE_FEATURES

@@ -1063,7 +1063,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
      </div></div>
    <div class="card fold" id="b-src"><h3><span class="dot"></span>🎬 來源影片(無縫續拍 / 無損配音)<span class="qh" style="margin-left:8px" title="🆕 複用既有影片的兩個引擎功能,互斥(單槽保證):① 無縫續拍 --extend——引擎直接從前段最後一幀接下去生成,畫面+聲音無縫,取代手工接片;② 無損配音 --dub——影片流原樣複製(-c:v copy,畫質零損失、逐秒對齊),只按提示詞重生成音軌。需引擎 v0.5.22+;兩功能與自訂分窗互斥。">?</span></h3>
      <div class="bgrid">
-       <label>模式<span class="qh" title="不使用=正常生成。無縫續拍:提示詞只寫續拍段的新內容,不要重複前段描述。無損配音:提示詞寫新的台詞/音效(誰說什麼話、什麼環境聲),畫面完全不動。兩者都需要先選來源影片;續拍與配音互斥、續拍與首/尾幀互斥。">?</span> <select id="b-srcmode"><option value="">不使用</option><option value="extend">🎬 無縫續拍(--extend)</option><option value="dub">🔊 無損配音(--dub)</option></select></label>
+       <label>模式<span class="qh" title="不使用=正常生成。無縫續拍:提示詞只寫續拍段的新內容,不要重複前段描述。無損配音:提示詞寫新的台詞/音效(誰說什麼話、什麼環境聲),畫面完全不動。兩者都需要先選來源影片;續拍與配音互斥、續拍與首/尾幀互斥。">?</span> <select id="b-srcmode"><option value="">不使用</option><option value="extend">🎬 無縫續拍</option><option value="dub">🔊 無損配音</option></select></label>
        <label>來源影片<div style="display:flex;gap:6px;align-items:center;margin-top:4px"><button class="btn sm" id="b-srcpick" title="上傳一個影片檔作為前段(續拍)/原影片(配音)" style="flex:0 0 auto">📁 上傳</button><button class="btn sm" id="b-srcml" title="從媒體庫選既有影片(含生成成品/上傳素材)" style="flex:0 0 auto">📂 從媒體庫</button><button class="btn sm" id="b-srcadd" title="再加一段前段:多段接龍續拍,順序即引擎 :at=0,1…(配音不適用)" style="flex:0 0 auto;display:none">+ 加前段</button></div><input type="file" id="b-srcinp" accept="video/*,.mp4,.mov,.mkv,.webm" style="display:none"></label>
      </div>
      <div id="b-srclist" class="meta" style="margin-top:6px">未選擇</div>
@@ -1106,6 +1106,10 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
       <label>Spark<span class="qh" title="--spark:稀疏注意力加速,長片省大量時間/VRAM。on=強制開;off=關;auto=引擎按解析度判定。下方 Tau/Warmup/MinRows 為微調(留空=默認)">?</span> <select id="b-spark"><option value="on" selected>on</option><option value="off">off</option><option value="auto">auto</option></select></label>
       <label>Step-cache<span class="qh" title="--step-cache:複用相鄰步預測提速。tea/taylor=外推快取(約快 10–20%,步數少時可能漂移);reuse=簡單複用;off=精確(蒸餾配方默認)">?</span> <select id="b-sc"><option value="off" selected>off</option><option value="tea">tea</option><option value="taylor">taylor</option><option value="reuse">reuse</option></select></label>
       <label>CRF<span class="qh" title="輸出影片品質(0–51,越小越好)。16=近無損默認;定稿可用 0–12(檔案大);測試可 20+(省空間)">?</span> <input type="number" id="b-crf" value="16" min="0" max="51"></label>
+      <label>組合引導(可空)<span class="qh" title="🆕 --guidance:CFG>1 時提升提示詞服從度/對比度的引導組合(需引擎 v0.5.21+)。語法:linear | zero-star[:zero-init] | apg[:eta[:norm_thresh[:momentum]]] | tcfg | norm=<f>[:pre|:post],可用逗號組合(例 zero-star,tcfg,norm=1.0;下拉建議有常用組合)。硬性限制:① CFG 必須 >1(蒸餾配方 CFG=1 無效,引擎會拒);② 僅單次整段直出,不支持任何分窗。用途:非蒸餾 25 步精修時畫面發灰/不服從提示詞才試">?</span> <input type="text" id="b-guidance" list="b-guidance-presets" placeholder="留空=不使用(例 zero-star,tcfg,norm=1.0)"></label>
+      <datalist id="b-guidance-presets"><option value="zero-star"></option><option value="zero-star:zero-init"></option><option value="zero-star,tcfg,norm=1.0"></option><option value="apg"></option><option value="tcfg"></option></datalist>
+      <label>跳層引導 SLG(可空)<span class="qh" title="🆕 --slg:生成時跳過部分 Transformer 層,抑制過飽和/紋理偽影(需引擎 v0.5.21+)。語法:&lt;層索引逗號列表&gt;[:scale=<f>][:range=<a..b>][:rescale=<0..1>],例 7,8,9:scale=2.5:range=0.1..0.5(range=套用的噪聲區間,0=起點 1=終點)。硬性限制:① 與 ControlNet 互斥(跳過的層沒有殘差可注入);② 僅單次整段直出,不支持分窗。留空=不使用">?</span> <input type="text" id="b-slg" placeholder="留空=不使用(例 7,8,9:scale=2.5:range=0.1..0.5)"></label>
+      <label>輸出元數據<span class="qh" title="🆕 --metadata:生成參數(prompt/seed/完整 flags)寫進輸出檔的方式(需引擎 v0.5.21+)。embed(默認,不傳)=嵌入 mp4/png 中繼資料——媒體庫「ℹ️ 詳細」與「↻ 重跑」靠它;sidecar=另寫同名 .json 檔(某些播放器/平台不吃嵌入時用);none=完全不寫(輸出最乾淨,但該作品無法看參數/一鍵重跑,請慎選)">?</span> <select id="b-meta"><option value="" selected>embed(默認)</option><option value="sidecar">sidecar(.json)</option><option value="none">none(不寫入)</option></select></label>
      </div>
      <div class="subh">進階(分窗 / Spark 微調 / 核心加速 — 留空=不傳,維持原配方)</div>
      <div class="bgrid">
@@ -8576,6 +8580,7 @@ function benchParams(){
   if(st>0){p.steps=st;p.steps_explicit=true}
   p.cfg=parseFloat($("b-cfg").value||1);
   p.shift=$("b-shift").value.trim();p.knots=$("b-knots").value.trim();
+  p.guidance=$("b-guidance").value.trim();p.slg=$("b-slg").value.trim();p.metadata_mode=$("b-meta").value;
   p.spark=$("b-spark").value;p.step_cache=$("b-sc").value;
   p.crf=parseInt($("b-crf").value||16);
   if(benchLatentOn()){/* 潛空間二采:空欄不發(服務端自動拆分/默認值) */
@@ -8715,6 +8720,7 @@ function benchApplyFields(r){
   $("b-winrope").value="";$("b-winblend").value="";
   $("b-stau").value=r.tau||"";$("b-swarm").value=r.warm||"";$("b-srows").value=r.rows||"";
   $("b-rcache").value="";$("b-rvlm").value="";$("b-cg").value="";$("b-srbr").value="";$("b-pixfmt").value="yuv420p";$("b-extra").value="";
+  $("b-guidance").value="";$("b-slg").value="";$("b-meta").value="";/* 引導/元數據屬實驗參數:一律不隨配方帶,切家族必歸零 */
   $("b-sampler").value=r.sampler;
   $("b-steps").value=r.steps;$("b-cfg").value=r.cfg;
   $("b-shift").value=r.shift;$("b-knots").value=r.knots;
@@ -8797,7 +8803,7 @@ function benchReset(){
 }
 $("b-reset").onclick=benchReset;
 /* ---------- 個人倉庫:測試台工作流(儲存/疊加導入) ---------- */
-const BF_IDS=["b-ckpt","b-tenc","b-dwd","b-ditq","b-attnq","b-vaeencq","b-vaeq","b-audio","b-sampler","b-steps","b-cfg","b-shift","b-knots","b-spark","b-sc","b-crf","b-winmode","b-winframes","b-winoverlap","b-winrope","b-winblend","b-stau","b-swarm","b-srows","b-rcache","b-rvlm","b-rtokens","b-rtokensx","b-rmask","b-cg","b-vram","b-pixfmt","b-extra","bs-on","bs-engine","bs-scale","bs-quant","bs-int","bl-on","bl-model","bl-mode","bl-s1","bl-s2","bl-sigma","bl-denoise","bl-scale","bl-size","b-popt-beats"];/* 不含 b-aspect/b-mp/b-seconds/b-seed:輸出規格獨立於工作流 */
+const BF_IDS=["b-ckpt","b-tenc","b-dwd","b-ditq","b-attnq","b-vaeencq","b-vaeq","b-audio","b-sampler","b-steps","b-cfg","b-shift","b-knots","b-guidance","b-slg","b-meta","b-spark","b-sc","b-crf","b-winmode","b-winframes","b-winoverlap","b-winrope","b-winblend","b-stau","b-swarm","b-srows","b-rcache","b-rvlm","b-rtokens","b-rtokensx","b-rmask","b-cg","b-vram","b-pixfmt","b-extra","bs-on","bs-engine","bs-scale","bs-quant","bs-int","bl-on","bl-model","bl-mode","bl-s1","bl-s2","bl-sigma","bl-denoise","bl-scale","bl-size","b-popt-beats"];/* 不含 b-aspect/b-mp/b-seconds/b-seed:輸出規格獨立於工作流 */
 let BF_CACHE=[];
 function benchFlowFields(){
   const F={};
@@ -9543,7 +9549,7 @@ function benchParamChanged(id,deb){const run=()=>{clearTimeout(_bpcT);
   if(id==="b-aspect"||id==="b-mp"||id==="b-seconds"||id==="b-seed"){specSave();specRender()}/* 規格記憶(含直接改 Seed 數字欄) */
   benchPreview()};
   if(deb){clearTimeout(_bpcT);_bpcT=setTimeout(run,250)}else run()}
-["b-prompt","b-aspect","b-mp","b-seconds","b-audio","b-seed","b-winmode","b-winframes","b-winoverlap","b-winrope","b-winblend","b-stau","b-swarm","b-srows","b-rcache","b-rvlm","b-rtokens","b-rtokensx","b-rmask","b-cg","b-vram","b-pixfmt","b-extra","b-ckpt","b-tenc","b-dwd","b-ditq","b-attnq","b-vaeencq","b-vaeq","b-sampler","b-steps","b-cfg","b-shift","b-knots","b-spark","b-sc","b-crf"].forEach(id=>{const el=$(id);
+["b-prompt","b-aspect","b-mp","b-seconds","b-audio","b-seed","b-winmode","b-winframes","b-winoverlap","b-winrope","b-winblend","b-stau","b-swarm","b-srows","b-rcache","b-rvlm","b-rtokens","b-rtokensx","b-rmask","b-cg","b-vram","b-pixfmt","b-extra","b-ckpt","b-tenc","b-dwd","b-ditq","b-attnq","b-vaeencq","b-vaeq","b-sampler","b-steps","b-cfg","b-shift","b-knots","b-guidance","b-slg","b-meta","b-spark","b-sc","b-crf"].forEach(id=>{const el=$(id);
   el.addEventListener("change",()=>benchParamChanged(id,false));
   el.addEventListener("input",()=>benchParamChanged(id,true))});
 const bdz=$("b-dz");

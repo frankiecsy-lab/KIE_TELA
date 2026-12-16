@@ -2,6 +2,18 @@
 
 版本規則:功能 = 次版本,修復 = 修訂號。每次 GitHub Release 同步更新本檔。
 
+## v0.7.0(2026-12-16)
+
+### 新增(引擎 0.5.22 取樣控制三件套,語義逐條對齊官方 Studio)
+- 測試台「採樣參數」新增 **組合引導 --guidance**(文本欄+常用組合下拉建議:zero-star / zero-star:zero-init / zero-star,tcfg,norm=1.0 / apg / tcfg;留空=不使用)
+- **跳層引導 --slg**(層索引:scale:range:rescale,例 `7,8,9:scale=2.5:range=0.1..0.5`;抑制過飽和/紋理偽影)
+- **輸出元數據 --metadata**(embed 默認不傳 / sidecar 另寫 .json / none 不寫;提示 none 會失去「詳細/重跑」能力)
+- 守衛:guidance 需 CFG>1(否則引擎即拒)、guidance/slg 僅單次直出(自訂分窗或時長超過 1 窗 141 幀都會警告)、slg×ControlNet 互斥、三者引擎能力探測;全控件 ? hover hints;納入工作流快照(BF_IDS),切家族配方自動歸零
+- 修正:來源影片「模式」下拉選項縮短為「🎬 無縫續拍 / 🔊 無損配音」(原被截斷)
+
+### 引擎 flag 覆蓋現況(0.5.22 help 90 項權威 diff)
+- 未接仅剩 `--dial`(Steering Vector,需調研)、`--from`(與媒體庫重跑重疊)、serve 專用旗標(不適用)、`--offline`/quantize 進階(附加參數可達)
+
 ## v0.6.0(2026-12-16)
 
 ### 新增(引擎 0.5.22 `--extend` / `--dub` 完整接入)
