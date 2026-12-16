@@ -334,12 +334,18 @@ def snap_frames(seconds: float) -> int:
     return 17 * k + 5
 
 
-def snap_locked_span(frames: int) -> int:
-    """無縫續拍(--extend)音畫鎖定時的引擎硬性幀格:span 長度必須 ∈ 39+51k
-    (39, 90, 141, 192, …;0.5.22 實測錯誤 "locked audio+video span requires length 39 + 51k")。
-    取最近格點,下限 39。開 :no-audio 或 :soft 時不受此限(仍用 snap_frames 的 17k+5)。"""
-    k = max(0, int(round((int(frames) - 39) / 51.0)))
-    return 39 + 51 * k
+def snap_anchor_span(frames: int, src_frames: int) -> int:
+    """音畫鎖定顯式 :N 的引擎硬性幀格:錨定段長度必須 ∈ 39+51k(39/90/141/192…,0.5.22 實測
+    "locked audio+video span requires length 39 + 51k, got N")。取最近格點並鉗到前段長度內;
+    無法形成合法錨點(<39 幀)回 0。:no-audio / :soft 不受此限。"""
+    n = int(frames)
+    if src_frames > 0 and n > src_frames:
+        n = src_frames  # 引擎會把錨點鉗到前段長度,先自行鉗制再對齊,避免被鉗回非格點
+    k = max(0, int(round((n - 39) / 51.0)))
+    g = 39 + 51 * k
+    if src_frames > 0 and g > src_frames:
+        g = 39 + 51 * max(0, (src_frames - 39) // 51)
+    return g if (g >= 39 and (src_frames <= 0 or g <= src_frames)) else 0
 
 
 def probe_video_frames(path: str) -> int:
@@ -745,10 +751,21 @@ def _common_flags(params: dict[str, Any], cfg: dict[str, Any], preset_active: bo
         # 引擎硬性要求:與 canvas/latent-upscaler 同用必須 :soft(自動補,不即死)
         soft = bool(params.get("extend_soft")) or bool(params.get("canvas_path")) or bool(params.get("latent_upscaler"))
         noaud = bool(params.get("extend_no_audio"))
+        # E2E 實測(0.5.22,2026-12-17):音畫鎖定的硬拷貝模式只接受 39+51k 錨定段,且顯式 :N 錨定會跳過聲音生成
+        # (sound_ms=0,成片無音軌);:soft 以整段前段為條件生成、保留音軌且不受幀格/覆蓋率限制
+        # → 接續音軌(默認)一律自動 :soft;顯式 :N 自動對齊到引擎格點(後果由守衛提示);:no-audio 無幀格限制,原樣透傳
+        if not noaud and fr <= 0:
+            soft = True
         for i, vp in enumerate(vids):
             seg = [vp]
-            if fr > 0:
-                seg.append(str(fr))
+            n = fr
+            if fr > 0 and not noaud:
+                n = snap_anchor_span(fr, probe_video_frames(vp) if Path(vp).is_file() else 0)
+                if n <= 0:  # 前段 <39 幀無法形成合法錨點 → 退回 :soft(守衛說明)
+                    n = 0
+                    soft = True
+            if n > 0:
+                seg.append(str(n))
             if len(vids) > 1:
                 seg.append(f"at={i}")
             if noaud:
@@ -1268,17 +1285,8 @@ def build_video_cmd(params: dict[str, Any], prompt_file: str, neg_file: str,
     mp = _num(_q(params, "megapixels", cfg.get("default_mp")), float, 0.98)
     seconds = _num(_q(params, "seconds", cfg.get("default_seconds")), float, 5.0)
     frames = int(_num(params.get("frames"), int, 0)) or snap_frames(seconds)
-    # 無縫續拍 + 音畫鎖定(未開 :no-audio/:soft;二采/重繪會自動 :soft):
-    # 引擎 0.5.22 硬性要求 --frames ∈ 39+51k,自動對齊最近格點(守衛會提示實際幀數)
-    # 僅在真有前段影片(即會發出 --extend)時才鎖格——與 validate_params 的守衛對稱,
-    # 否則空清單的普通生成會被無聲改成 39+51k 格點(5s→141 幀)且無任何說明
-    _ext_vids = [str(v).strip() for v in (params.get("extend_videos") or []) if str(v).strip()]
-    if not _ext_vids and str(params.get("extend_video") or "").strip():
-        _ext_vids = [str(params.get("extend_video")).strip()]
-    if (_ext_vids and str(_q(params, "src_mode", "") or "").strip().lower() == "extend"
-            and not params.get("extend_no_audio")
-            and not (params.get("extend_soft") or params.get("canvas_path") or params.get("latent_upscaler"))):
-        frames = snap_locked_span(frames)
+    # 註:--extend 的 39+51k 約束在「錨定段」而非 --frames(E2E 實測,見 _common_flags);
+    # 音畫鎖定默認自動 :soft 繞開該幀格,續拍輸出時長走普通 17k+5 對齊
     preset = _preset_name(params, cfg)
     preset_active = bool(preset)
 
@@ -2342,13 +2350,37 @@ def validate_params(kind: str, params: dict[str, Any]) -> list[str]:
             w.append("自訂分窗與 --extend 同用會被引擎拒絕:續拍請改用「單次直出」或留引擎默認")
         if (p.get("canvas_path") or p.get("latent_upscaler")) and not p.get("extend_soft"):
             w.append("續拍 + 二采/重繪:已自動改用軟掩碼(:soft,引擎硬性要求)")
-        # 音畫鎖定(未開 :no-audio/:soft):引擎 0.5.22 要求 --frames ∈ 39+51k,build_video_cmd 會自動對齊,這裡告知實際值
-        if vids and not p.get("extend_no_audio") and not (p.get("extend_soft") or p.get("canvas_path") or p.get("latent_upscaler")):
-            fr0 = int(_num(p.get("frames"), int, 0)) or snap_frames(_num(_q(p, "seconds", cfg.get("default_seconds")), float, 5.0))
-            if (fr0 - 39) % 51:
-                _fs = snap_locked_span(fr0)
-                w.append(f"⚠ 續拍音畫鎖定:引擎要求時長落在 39+51k 幀格(39/90/141/192… 幀),已自動對齊至 {_fs} 幀(≈{_fs/24.8:.1f} 秒);"
-                         "需精確時長請開「接續音軌:不接續(:no-audio)」或「軟掩碼(:soft)」")
+        # --extend 模式語義(0.5.22 E2E 實測,2026-12-17):
+        #   硬拷貝(無 :soft):原樣拷貝前段再接生成到 --frames;音畫鎖定要求拷貝段 ∈ 39+51k,
+        #     顯式 :N 錨定會跳過聲音生成(sound_ms=0,成片無音軌);前段覆蓋 ≥100% 輸出報 zero generated frames
+        #   :soft:以整段前段為條件生成整段輸出,保留音軌,不受幀格/覆蓋率限制
+        # → 接續音軌(默認)自動 :soft;顯式 :N 與 :no-audio 尊重用戶選擇並提示後果
+        if vids:
+            fr_e = int(_num(p.get("extend_frames"), int, 0))
+            if not p.get("extend_no_audio"):
+                if fr_e > 0:
+                    vp0 = next((v for v in vids if Path(v).is_file()), "")
+                    n = snap_anchor_span(fr_e, probe_video_frames(vp0) if vp0 else 0)
+                    if n <= 0:
+                        w.append("⚠ 前段不足 39 幀,無法形成引擎要求的 :N 錨點(39+51k)——已自動改用 :soft 音軌續拍(帶音軌)")
+                    else:
+                        w.append(f"⚠ 錨定尾幀 {fr_e}{' 已自動對齊為 ' + str(n) if n != fr_e else ''} 幀(:N):"
+                                 "引擎在該模式不生成音軌(E2E 實測,成片無聲音);要音軌續拍請將「錨定尾幀」留空(自動改用 :soft)")
+                elif not (p.get("extend_soft") or p.get("canvas_path") or p.get("latent_upscaler")):
+                    w.append("音軌續拍已自動使用軟掩碼(:soft):引擎硬拷貝模式不生成音軌(E2E 實測),"
+                             ":soft 以整段前段為錨、帶音軌且不受 39+51k 幀格限制;需硬拷貝請開「不接續(:no-audio)」")
+            else:
+                copied = 0
+                for vp in vids:
+                    src = probe_video_frames(vp) if Path(vp).is_file() else 0
+                    if src <= 0:
+                        copied = -1
+                        break
+                    copied += min(fr_e, src) if fr_e > 0 else src
+                if copied > 0 and _frames <= copied:
+                    w.append(f"⚠ 硬拷貝續拍(:no-audio):前段將拷貝 {copied} 幀,輸出 {_frames} 幀未超出它,"
+                             "引擎會報 zero generated frames——請加長「輸出時長」使其超過前段,"
+                             "或改回「接續音軌」(自動 :soft,以整段前段為錨生成續拍)")
         if str(p.get("first_frame") or p.get("last_frame") or "").strip():
             w.append("--extend 已從前段末幀續拍,與首/尾幀指定語義衝突,請移除首尾幀")
     elif sm == "dub":

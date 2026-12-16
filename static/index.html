@@ -1069,9 +1069,9 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
      <div id="b-srclist" class="meta" style="margin-top:6px">未選擇</div>
      <div id="b-extctl" style="display:none;margin-top:8px">
        <div class="bgrid">
-         <label>錨定尾幀(秒)<span class="qh" title="引擎 :N——取前段末尾多少秒作為強錨點(錨越多,接續越貼前段內容,但更耗時)。留空=引擎默認(少量尾幀),一般不用動。注意:續拍本身的長度由「輸出規格 › 時長」決定,不是這個欄位">?</span> <input type="number" id="b-extsec" step="0.5" min="1" max="60" placeholder="留空=引擎默認"></label>
-         <label>接續音軌<span class="qh" title="接續(默認)=聲音從前段無縫延續,引擎一併外推音軌。不接續 :no-audio=畫面照接、音軌改按提示詞新生成(例:下一段突然下雨)。注意這與「音訊軌模式」不同:續拍時該欄通常不用動">?</span> <select id="b-extaud"><option value="1" selected>接續(默認)</option><option value="0">不接續(:no-audio)</option></select></label>
-         <label>軟掩碼<span class="qh" title="關閉=硬掩碼,銜接最緊(引擎限制:不能與二采/重繪 canvas 同用)。:soft=軟掩碼,可與二采/重繪同用,銜接稍鬆但允許疊加後處理。開著二采時本項自動鎖定為 :soft(引擎硬性要求)">?</span> <select id="b-extsoft"><option value="0">關閉(硬掩碼)</option><option value="1">:soft(二采/重繪必用)</option></select></label>
+         <label>錨定尾幀(秒)<span class="qh" title="進階用法,一般留空。留空=自動:音軌續拍以整段前段為錨(:soft),帶音軌且輸出時長自由。填入數值=引擎 :N 硬錨定:取前段末尾 N 秒作強錨點,接續最貼前段,但引擎在該模式不生成音軌(實測成片無聲音),且拷貝段會計入輸出時長;非格點值會自動對齊到最近合法值(引擎要求 39/90/141… 幀)。續拍本身的長度由「輸出規格 › 時長」決定,不是這個欄位">?</span> <input type="number" id="b-extsec" step="0.5" min="1" max="60" placeholder="留空=自動"></label>
+         <label>接續音軌<span class="qh" title="接續(默認)=自動以軟掩碼 :soft 生成帶音軌的續拍(引擎硬拷貝模式不生成音軌,實測)。不接續 :no-audio=硬拷貝:前段畫面原樣拷貝進輸出、音軌改按提示詞新生成(例:下一段突然下雨);輸出時長必須大於前段,否則引擎報 zero generated frames。這與「音訊軌模式」不同:續拍時該欄通常不用動">?</span> <select id="b-extaud"><option value="1" selected>接續(默認)</option><option value="0">不接續(:no-audio)</option></select></label>
+         <label>軟掩碼<span class="qh" title="音軌續拍(默認)已自動鎖定 :soft——引擎硬拷貝模式不生成音軌(實測),:soft 以整段前段為錨、帶音軌且不受 39+51k 幀格限制。本項僅在「不接續(:no-audio)」硬拷貝時可選::soft 可與二采/重繪同用,銜接稍鬆;關閉=硬掩碼,銜接最緊但不能疊加後處理">?</span> <select id="b-extsoft"><option value="0">關閉(硬掩碼)</option><option value="1">:soft(二采/重繪必用)</option></select></label>
        </div>
        <div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn sm" id="b-srcfollow" title="讀取第一段前段影片,把解析度/比例/時長抄到輸出規格——選來源影片時已自動執行,這裡是手動重跑(換了檔或想重新對齊時用);兩段規格一致才無縫">↦ 跟隨前段規格</button><span class="meta" id="b-extnote"></span></div>
      </div>
@@ -9071,12 +9071,21 @@ function benchSrcAdd(path,name){
 }
 function benchExtNote(){
   const soft=$("b-extsoft"),n=$("b-extnote");if(!soft||!n)return;
-  if(benchLatentOn()){soft.value="1";soft.disabled=true;n.innerHTML='<span style="color:var(--warn)">🔒 二采已開 → :soft 自動鎖定(引擎硬性要求:latent 重建會微調邊界幀)</span>';return}
-  soft.disabled=false;
-  /* 音畫鎖定(接續音軌=默認):引擎 0.5.22 要求時長落在 39+51k 幀格,後端提交時自動對齊,這裡先講清楚 */
+  const unlock=()=>{if(soft.dataset.auto==="1"){soft.value="0";soft.dataset.auto=""}soft.disabled=false};
+  if(benchLatentOn()){soft.value="1";soft.dataset.auto="";soft.disabled=true;n.innerHTML='<span style="color:var(--warn)">🔒 二采已開 → :soft 自動鎖定(引擎硬性要求:latent 重建會微調邊界幀)</span>';return}
+  /* 模式語義(0.5.22 E2E 實測):硬拷貝不生成音軌且前段計入輸出時長;:soft 帶音軌、輸出時長自由
+     → 音軌續拍(默認)自動 :soft 並鎖定控件;顯式 :N 提示無音軌;:no-audio 提示覆蓋率限制 */
   if(benchSrcMode()==="extend"&&$("b-extaud").value==="1"){
-    n.innerHTML='<span class="muted">音畫鎖定時引擎要求時長落在 39+51k 幀格(≈1.6/3.6/5.7/7.7/9.8/11.9/13.9 秒),提交會自動對齊最近格點;要精確時長可開「不接續(:no-audio)」或「:soft」</span>'}
-  else n.textContent="";
+    soft.value="1";soft.dataset.auto="1";soft.disabled=true;
+    const es=parseFloat($("b-extsec").value||0);
+    n.innerHTML=es>0
+      ?'<span style="color:var(--warn)">⚠ 已填錨定尾幀(:N):引擎在該模式不生成音軌(實測成片無聲音),且拷貝段會計入輸出時長;要音軌續拍請留空(自動 :soft)</span>'
+      :'<span class="muted">🔒 音軌續拍 → :soft 自動鎖定:引擎硬拷貝模式不生成音軌(實測);:soft 以整段前段為錨生成帶音軌續拍,輸出時長自由。要硬拷貝前段畫面請改「不接續(:no-audio)」</span>';
+    return}
+  unlock();
+  if(benchSrcMode()==="extend"&&$("b-extaud").value==="0"){
+    n.innerHTML='<span class="muted">硬拷貝:前段畫面原樣拷貝進輸出、音軌按提示詞新生成;輸出時長需大於前段,否則引擎報 zero generated frames</span>';return}
+  n.textContent="";
 }
 $("b-srcmode").addEventListener("change",()=>{
   if(benchSrcMode()==="dub"&&BENCH_SRCS.length>1){BENCH_SRCS=[BENCH_SRCS[0]];toast("配音只用一段原影片,已保留第一段")}
@@ -9099,7 +9108,7 @@ function benchPickSrc(it){
   if(benchSrcMode()==="dub"){benchSrcAdd(it.path,it.file);closeMediaLib()}
   else benchSrcAdd(it.path,it.file);/* 續拍:不關窗,可連續選多段(上限 4) */
 }
-["b-extsec","b-extsoft"].forEach(id=>$(id).addEventListener("change",benchPreview));
+["b-extsec","b-extsoft"].forEach(id=>$(id).addEventListener("change",()=>{benchExtNote();benchPreview()}));
 $("b-extaud").addEventListener("change",()=>{benchExtNote();benchPreview()});
 $("bl-on").addEventListener("change",benchExtNote);
 /* 讀來源影片規格 → 輸出長寬比/解析度/時長自動跟隨(兩段規格一致才無縫)。
