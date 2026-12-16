@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "kietela"
-APP_VERSION = "0.5.0"
+APP_VERSION = "0.5.1"
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC_DIR = ROOT / "static"
@@ -257,6 +257,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "vae_enc_quant": "auto",
     "vae_dec_quant": "int8",
     "text_quant": "auto",
+    "refiner_residency": "",    # ""=auto(引擎默認); "host"=--refiner-residency host(LoRA 渲染省 ~1.5GiB VRAM)
     "spark": "auto",           # auto→--spark on(v0.2 實測預設);""=不傳(交給 preset/引擎)
     "ref_cache": "auto",
     "cuda_graph": "",

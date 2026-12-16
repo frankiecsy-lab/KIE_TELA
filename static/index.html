@@ -766,7 +766,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
             <div><label>vae-video-dec</label><select id="f-vaeq"></select></div>
             <div><label>text</label><select id="f-textq"></select></div>
             <div><label>swiglu-quant<span class="newbadge" title="--swiglu-quant 為較新引擎功能,v0.5.18 無">🆕</span></label><select id="f-swiglu"><option value="">(不傳)</option><option>auto</option><option>int8</option><option>fp8</option></select></div>
-            <div><label>refiner 駐留<span class="newbadge" title="--refiner-residency host:text-refiner 常駐系統 RAM,LoRA 渲染省約 1.5GiB VRAM(引擎 v0.5.21+,需 ~1.5GiB 空餘系統記憶體)">🆕</span></label><select id="f-rr"><option value="">auto(默認)</option><option value="host">host(省 VRAM)</option></select></div></div>
+            <div style="display:none"><label>refiner 駐留<span class="newbadge" title="--refiner-residency host:text-refiner 常駐系統 RAM,LoRA 渲染省約 1.5GiB VRAM(引擎 v0.5.21+,需 ~1.5GiB 空餘系統記憶體)">🆕</span></label><select id="f-rr"><option value="">auto(默認)</option><option value="host">host(省 VRAM)</option></select></div></div>
           <div class="meta-line muted">引擎 assets/ 自帶 h3-act-scales;INT4 ckpt 預設 w4a8、NVFP4 預設 nvfp4</div></div>
 
           <div class="grp"><b>記憶體 / 效能</b>
@@ -861,7 +861,7 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
           <div class="row">
             <div><label>CRF(0=無損)</label><input type="number" id="f-crf" value="16" min="0" max="51"></div>
             <div><label>pix-fmt</label><select id="f-pixfmt"><option>yuv420p</option><option>yuv444p</option></select></div>
-            <div><label>preview<span class="qh" title="即時預覽:taeh3=引擎 v0.5.22 的神經預覽解碼器(9.9MB,auto/on 缺檔會自動下載),長片中途可看構圖;linear=快速線性;on=引擎默認">?</span></label><select id="f-pv"><option>off</option><option>auto</option><option>on</option><option>linear</option><option value="taeh3_12">taeh3 12fps</option><option value="taeh3_24">taeh3 24fps</option></select></div>
+            <div style="display:none"><label>preview<span class="qh" title="即時預覽:taeh3=引擎 v0.5.22 的神經預覽解碼器(9.9MB,auto/on 缺檔會自動下載),長片中途可看構圖;linear=快速線性;on=引擎默認">?</span></label><select id="f-pv"><option value="">跟隨設置默認</option><option>off</option><option>auto</option><option>on</option><option>linear</option><option value="taeh3_12">taeh3 12fps</option><option value="taeh3_24">taeh3 24fps</option></select></div>
             <div><label>preview-scale(0.5..4)</label><input type="number" id="f-pvs" step="0.5" placeholder="1"></div>
             <div><label>附加 CLI 參數(shlex)</label><input type="text" id="f-extra" placeholder="例:--key value"></div></div></div>
         </div></details>
@@ -1072,21 +1072,24 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
      <div class="subh">模型進階(量化 / DWD — 預設全部 auto,不碰即原配方)</div>
      <div class="bgrid">
        <label>DWD 介面卡 <select id="b-dwd"></select></label>
-       <label>dit <select id="b-ditq"></select></label>
-       <label>attn <select id="b-attnq"></select></label>
-       <label>vae-video-enc <select id="b-vaeencq"></select></label>
-       <label>vae-video-dec <select id="b-vaeq"></select></label>
+       <label>dit<span class="qh" title="--quant dit=值:DiT 主權重量化(最大 VRAM 塊)。int8≈減半(多數配方默認);w4a8=配 INT4 底座;int4 需預量化權重檔;nvfp4 需 RTX 50 系(sm_120+);w4a4 在 sm_90+ 崩潰。auto=不傳,引擎按底座決定">?</span> <select id="b-ditq"></select></label>
+       <label>attn<span class="qh" title="--quant attn=值:注意力層權重量化。fp8 需 RTX 40 系以上(sm_89+);int8 省 VRAM;一般留 auto">?</span> <select id="b-attnq"></select></label>
+       <label>vae-video-enc<span class="qh" title="--quant vae-video-enc=值:影片 VAE 編碼器(參考圖/首幀編碼)量化。一般留 auto;int8 省少量 VRAM">?</span> <select id="b-vaeencq"></select></label>
+       <label>vae-video-dec<span class="qh" title="--quant vae-video-dec=值:影片解碼量化。int8=快、省 VRAM(配方默認);🆕fp16=原生無損解碼,畫質最佳,需 minimax_h3_video_vae_fp16.safetensors(4.8GB)常駐,定稿推薦;int4 在 sm_90+ 崩潰">?</span> <select id="b-vaeq"></select></label>
+       <label>text<span class="qh" title="--quant text=值:文字編碼器(Qwen3-VL 32B)量化。int8=默認;🆕w4a16=CPU 即時重排,沿用既有 INT8 權重、免額外檔案、省 VRAM;int4 嚴格需預量化檔 qwen3vl_32b_minimax_h3_int4.safetensors(14.7GB);bf16=不量化、最耗 VRAM">?</span> <select id="b-textq"></select></label>
+       <label>refiner 駐留<span class="qh" title="🆕--refiner-residency host:text-refiner 常駐系統 RAM,LoRA 渲染階段省約 1.5GiB VRAM(引擎 v0.5.21+,需 ~1.5GiB 空餘系統 RAM)。二采/高 VRAM 負載推薦;官方 Studio 二采家族已默認 host。跟隨設置默認=引擎原行為(refiner 駐 VRAM)">?</span> <select id="b-rr"><option value="">跟隨設置默認(auto)</option><option value="host">host(省 VRAM)</option></select></label>
+       <label>preview<span class="qh" title="🆕--preview:生成中途即時預覽。off=不開;auto=引擎判定(缺 taeh3 解碼器 9.9MB 會自動下載);linear=輕量線性解碼;taeh3 12/24fps=神經預覽解碼器,長片中途可看構圖(引擎 v0.5.22+,有少許開銷,批量佇列建議 off)。跟隨設置默認=用系統設置的 preview 默認值">?</span> <select id="b-pv"><option value="">跟隨設置默認(off)</option><option value="off">off</option><option value="auto">auto</option><option value="on">on</option><option value="linear">linear</option><option value="taeh3_12">taeh3 12fps</option><option value="taeh3_24">taeh3 24fps</option></select></label>
      </div></div>
    <div class="card fold" id="b-4"><h3><span class="dot"></span>採樣參數(可調 — 預設即蒸餾鎖定配方)</h3>
      <div class="bgrid">
-      <label>採樣器 <select id="b-sampler"></select></label>
-      <label>步數(0=自動) <input type="number" id="b-steps" value="8" min="0" max="50"></label>
-      <label>CFG <input type="number" id="b-cfg" value="1" min="0" max="8" step="0.1"></label>
-      <label>Shift(可空) <input type="text" id="b-shift" placeholder="例:6/3(留空=引擎預設)"></label>
-      <label>Knots(可空) <input type="text" id="b-knots" placeholder="留空=免曲線(引擎自算)"></label>
-      <label>Spark <select id="b-spark"><option value="on" selected>on</option><option value="off">off</option><option value="auto">auto</option></select></label>
-      <label>Step-cache <select id="b-sc"><option value="off" selected>off</option><option value="tea">tea</option><option value="taylor">taylor</option><option value="reuse">reuse</option></select></label>
-      <label>CRF <input type="number" id="b-crf" value="16" min="0" max="51"></label>
+      <label>採樣器<span class="qh" title="求解器。auto=依 LoRA 推斷(蒸餾 LoRA→lcm/res_2s 等);蒸餾配方必須用訓練時配的求解器,亂改會壞畫質;multistep 類(euler/dpm++)才支援分窗 pin 與 --guidance/--slg(需 CFG>1)">?</span> <select id="b-sampler"></select></label>
+      <label>步數(0=自動)<span class="qh" title="0=按底座/LoRA 推斷:蒸餾 LoRA(lightx2v/fasth3+4step→4、pika/ref2va→6、8step→8)、baked-fast 底座(turbo/pdd/anyflow 等名稱)→4/6/8、無 LoRA→25。手動值只影響本次">?</span> <input type="number" id="b-steps" value="8" min="0" max="50"></label>
+      <label>CFG<span class="qh" title="無分類器引導。1=關閉(蒸餾配方必須 1);>1 僅非蒸餾有意義,且 --guidance/--slg 只在 CFG>1 時生效">?</span> <input type="number" id="b-cfg" value="1" min="0" max="8" step="0.1"></label>
+      <label>Shift(可空)<span class="qh" title="噪聲 schedule shift,格式 高/低(例 6/3)。留空=引擎默認;蒸餾配方已鎖定,一般不動">?</span> <input type="text" id="b-shift" placeholder="例:6/3(留空=引擎預設)"></label>
+      <label>Knots(可空)<span class="qh" title="sigma 曲線節點(逗號分隔)。留空=引擎自算;僅進階求解器實驗用">?</span> <input type="text" id="b-knots" placeholder="留空=免曲線(引擎自算)"></label>
+      <label>Spark<span class="qh" title="--spark:稀疏注意力加速,長片省大量時間/VRAM。on=強制開;off=關;auto=引擎按解析度判定。下方 Tau/Warmup/MinRows 為微調(留空=默認)">?</span> <select id="b-spark"><option value="on" selected>on</option><option value="off">off</option><option value="auto">auto</option></select></label>
+      <label>Step-cache<span class="qh" title="--step-cache:複用相鄰步預測提速。tea/taylor=外推快取(約快 10–20%,步數少時可能漂移);reuse=簡單複用;off=精確(蒸餾配方默認)">?</span> <select id="b-sc"><option value="off" selected>off</option><option value="tea">tea</option><option value="taylor">taylor</option><option value="reuse">reuse</option></select></label>
+      <label>CRF<span class="qh" title="輸出影片品質(0–51,越小越好)。16=近無損默認;定稿可用 0–12(檔案大);測試可 20+(省空間)">?</span> <input type="number" id="b-crf" value="16" min="0" max="51"></label>
      </div>
      <div class="subh">進階(分窗 / Spark 微調 / 核心加速 — 留空=不傳,維持原配方)</div>
      <div class="bgrid">
@@ -2442,7 +2445,13 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
           <div><label>預設 Preset</label><select id="s-preset"><option value="">(不使用)</option></select></div>
           <div><label>CRF</label><input type="number" id="s-crf" value="16" min="0" max="51"></div></div>
         <div class="row"><div><label>pix-fmt</label><select id="s-pixfmt"><option>yuv420p</option><option>yuv444p</option></select></div>
-        <div><label>preview</label><select id="s-pv"><option>off</option><option>auto</option><option>on</option></select></div></div>
+        <div><label>preview<span class="qh" title="--preview 默認值:生成中途即時預覽。off=不開(推薦,批量佇列最快);auto=引擎判定(缺 taeh3 解碼器 9.9MB 自動下載);linear=輕量線性;taeh3 12/24fps=🆕神經預覽解碼器,長片中途可看構圖(引擎 v0.5.22+,有少許開銷)。測試台可單次覆蓋">?</span></label><select id="s-pv"><option>off</option><option>auto</option><option>on</option></select></div></div>
+        <div class="row"><div><label>refiner 駐留默認<span class="newbadge" title="--refiner-residency host:text-refiner 常駐系統 RAM,LoRA 渲染階段省約 1.5GiB VRAM(引擎 v0.5.21+,需 ~1.5GiB 空餘系統 RAM)。設為 host 後所有頁面默認启用(測試台/生成頁可單次改回);24GB 機跑二采/重负载推薦">🆕</span></label><select id="s-rr"><option value="">auto(默認)</option><option value="host">host(省 VRAM)</option></select></div>
+          <div><label>vae-dec 默認<span class="qh" title="--quant vae-video-dec 默認值(測試台/生成頁量化下拉會預填此值,可單次覆蓋)。int8=快、省 VRAM(推薦);fp16=🆕原生無損解碼,畫質最佳,需 minimax_h3_video_vae_fp16.safetensors(4.8GB)常駐,定稿用">?</span></label><select id="s-qvdec"></select></div>
+          <div><label>text 默認<span class="qh" title="--quant text 默認值(文字編碼器 Qwen3-VL)。int8=默認;w4a16=🆕CPU 即時重排,沿用既有 INT8 權重、免額外檔案、省 VRAM;int4 需預量化檔(14.7GB);bf16=不量化">?</span></label><select id="s-qtext"></select></div>
+          <div><label>dit 默認<span class="qh" title="--quant dit 默認值(DiT 主權重,最大 VRAM 塊)。auto=引擎按底座判定;int8≈減半;w4a8=配 INT4 底座;nvfp4 需 RTX 50 系">?</span></label><select id="s-qdit"></select></div></div>
+        <div class="row"><div><label>attn 默認<span class="qh" title="--quant attn 默認值(注意力層權重)。auto=不傳;fp8 需 RTX 40 系以上(sm_89+);int8 省 VRAM">?</span></label><select id="s-qattn"></select></div>
+          <div><label>vae-enc 默認<span class="qh" title="--quant vae-video-enc 默認值(影片 VAE 編碼器)。一般 auto;int8 省少量 VRAM">?</span></label><select id="s-qvenc"></select></div></div>
         <label>預設 Checkpoint(影片 FL2VA)</label><input type="text" id="s-vckpt">
         <label>預設 Checkpoint(Ref2VA/Swap)</label><input type="text" id="s-rckpt">
         <label>預設 Checkpoint(生圖)</label><input type="text" id="s-ickpt">
@@ -7983,6 +7992,10 @@ async function loadSettings(){
    ["f-attnsq","attn-sparse","attn_sparse_quant"],["f-vaeencq","vae-video-enc","vae_enc_quant"],
    ["f-vaeq","vae-video-dec","vae_dec_quant"],["f-textq","text","text_quant"]]
    .forEach(([id,part,key])=>fill(id,(S.quant_parts||{})[part]||["auto"],S[key]));
+  fill("s-rr",[{v:"",t:"auto(默認)"},{v:"host",t:"host(省 VRAM)"}],S.refiner_residency||"");
+  [["s-qdit","dit","dit_quant"],["s-qattn","attn","attn_quant"],["s-qvenc","vae-video-enc","vae_enc_quant"],
+   ["s-qvdec","vae-video-dec","vae_dec_quant"],["s-qtext","text","text_quant"]]
+   .forEach(([id,part,key])=>fill(id,(S.quant_parts||{})[part]||["auto"],S[key]));
   const asp=$("f-aspect");asp.innerHTML="";
   (S.aspects||[]).forEach(a=>{const b=document.createElement("button");b.textContent=a;
     if(a===S.default_aspect)b.classList.add("on");
@@ -8022,6 +8035,8 @@ async function saveSettings(){
     default_audio:$("s-audio").value,default_steps:num("s-steps",8),
     default_preset:$("s-preset").value,crf:num("s-crf",16),
     pix_fmt:$("s-pixfmt").value,preview_mode:$("s-pv").value,
+    refiner_residency:$("s-rr").value,dit_quant:$("s-qdit").value,attn_quant:$("s-qattn").value,
+    vae_enc_quant:$("s-qvenc").value,vae_dec_quant:$("s-qvdec").value,text_quant:$("s-qtext").value,
     video_checkpoint:t("s-vckpt"),ref2va_checkpoint:t("s-rckpt"),image_checkpoint:t("s-ickpt"),
     remake_checkpoint:t("s-rmk1"),remake_checkpoint_edit:t("s-rmk2"),
     step_cache:$("s-sc").value,encode_cache:$("s-ec").value,cuda_graph:$("s-cg").value,
@@ -8327,11 +8342,11 @@ const BENCH_FAMILIES={
      anyflow2 同 INT4+branch 底座亦零格紋 → 二采乾淨與否取決於底座(INT4+branch OK / int8 蒸餾 fold 起格),非 Pika 限定。
      VRAM 注意:×2 二采在 24GB 機用時約 5~6 倍,適合成品定稿用 */
   ref2va:{btn:"Ref2VA(多參考)",ckpt:"minimax-h3-ref2va-int4.safetensors",
-    lora:"pika_h3_flex_ref2va_v1_bf16.safetensors",lorast:1,lmode:"branch",ditq:"w4a8",vaeq:"int8",
+    lora:"pika_h3_flex_ref2va_v1_bf16.safetensors",lorast:1,lmode:"branch",ditq:"w4a8",vaeq:"int8",rr:"host",
     sampler:"lcm",steps:0,cfg:1,shift:"",knots:"1.0,0.972973,0.923077,0.8,0.571429,0.333333,0.0",spark:"on",sc:"off",crf:16,
     lu:{model:"minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",mode:"refine",denoise:"0.45",scale:"2"}},
   fl2va:{btn:"FL2VA(文生)",ckpt:"minimax-h3-fl2va-int4.safetensors",
-    lora:"minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",lorast:1,lmode:"branch",ditq:"w4a8",vaeq:"int8",
+    lora:"minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",lorast:1,lmode:"branch",ditq:"w4a8",vaeq:"int8",rr:"host",
     sampler:"lcm",steps:0,cfg:1,shift:"",knots:"1.0,0.972973,0.923077,0.8,0.571429,0.333333,0.0",spark:"on",sc:"off",crf:16,
     lu:{model:"minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",mode:"refine",denoise:"0.45",scale:"2"}}}}};
 let benchFamily="lightx2v",benchMode="fl2va";/* 無參考媒體默認 FL2VA;掛上參考自動切 REF2VA(benchAutoMode) */
@@ -8507,6 +8522,9 @@ function benchParams(){
   p.attn_quant=$("b-attnq")?$("b-attnq").value:"auto";
   p.vae_enc_quant=$("b-vaeencq")?$("b-vaeencq").value:"auto";
   p.vae_dec_quant=$("b-vaeq")?$("b-vaeq").value:"auto";
+  p.text_quant=$("b-textq")?$("b-textq").value:"auto";
+  p.refiner_residency=$("b-rr")?$("b-rr").value:"";
+  p.preview_mode=$("b-pv")?$("b-pv").value:"";
   try{benchBeatsAlign()}catch(e){}/* 貼完即按生成:同步補反推,不受 0.6s 防抖影響(已對齊時靜默跳過) */
   p.window_mode=$("b-winmode").value;
   if($("b-winmode").value==="custom"){p.window_frames=parseInt($("b-winframes").value||141);p.window_overlap=parseInt($("b-winoverlap").value||39)}
@@ -8554,9 +8572,10 @@ async function benchFillDyn(){
      任何一項未就緒時不拋錯,由 benchInitOnce 決定是否下次進入測試台時重試 */
   if(S&&S.samplers&&S.samplers.length){const ss=S.samplers.map(x=>typeof x==="string"?{v:x,t:x}:x);
     $("b-sampler").innerHTML=[{v:"auto",t:"auto(依 LoRA 推斷)"}].concat(ss).map(o=>`<option value="${esc(o.v)}">${esc(o.t)}</option>`).join("")}
-  const qfill=(id,part)=>{const el=$(id);if(!el)return;const list=((S&&S.quant_parts)||{})[part]||["auto"];
-    el.innerHTML=list.map(v=>`<option value="${esc(v)}"${v==="auto"?" selected":""}>${esc(v)}</option>`).join("")};
-  qfill("b-ditq","dit");qfill("b-attnq","attn");qfill("b-vaeencq","vae-video-enc");qfill("b-vaeq","vae-video-dec");
+  const qfill=(id,part,key)=>{const el=$(id);if(!el)return;const list=((S&&S.quant_parts)||{})[part]||["auto"];
+    const d=(key&&S&&S[key])||"auto";
+    el.innerHTML=list.map(v=>`<option value="${esc(v)}"${v===d?" selected":""}>${esc(v)}</option>`).join("")};
+  qfill("b-ditq","dit","dit_quant");qfill("b-attnq","attn","attn_quant");qfill("b-vaeencq","vae-video-enc","vae_enc_quant");qfill("b-vaeq","vae-video-dec","vae_dec_quant");qfill("b-textq","text","text_quant");
   if(S&&S.vram_choices&&S.vram_choices.length){const el=$("b-vram");
     if(el){const vc=S.vram_choices.slice();if(!vc.includes("17gb")){const i=vc.indexOf("16gb");vc.splice(i<0?vc.length:i+1,0,"17gb")}
       el.innerHTML=vc.map(v=>`<option value="${esc(v)}"${v==="auto"?" selected":""}>${esc(v)}</option>`).join("")}}
@@ -8659,7 +8678,8 @@ function benchApplyFields(r){
   if($("b-dwd")){benchEnsureOpt($("b-dwd"),r.dwd);$("b-dwd").value=r.dwd||""}
   /* 解析度/時長屬「輸出規格」,刻意不隨配方重置(見 specRestore;多流生成統一套用目前值) */
   const qset=(id,v)=>{const el=$(id);if(el)el.value=(v&&[...el.options].some(o=>o.value===v))?v:"auto"};
-  qset("b-ditq",r.ditq);qset("b-attnq","");qset("b-vaeencq","");qset("b-vaeq",r.vaeq);
+  qset("b-ditq",r.ditq);qset("b-attnq","");qset("b-vaeencq","");qset("b-vaeq",r.vaeq);qset("b-textq",r.textq||(S&&S.text_quant));
+  if($("b-rr"))$("b-rr").value=r.rr||"";if($("b-pv"))$("b-pv").value=r.pv||"";
   const ve=$("b-vram");
   if(ve){if(r.vram&&! [...ve.options].some(o=>o.value===r.vram)){const op=document.createElement("option");op.value=op.textContent=r.vram;ve.appendChild(op)}
     ve.value=(r.vram&&[...ve.options].some(o=>o.value===r.vram))?r.vram:"auto"}

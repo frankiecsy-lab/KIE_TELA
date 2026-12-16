@@ -2234,7 +2234,7 @@ def validate_params(kind: str, params: dict[str, Any]) -> list[str]:
         w.append(f"⚠ 新引擎:{nf0['text_w4a16']}")
     if tq == "int4" and _engine_at_least((0, 5, 22)) and not _model_file_present("qwen3vl_32b_minimax_h3_int4.safetensors"):
         w.append("⚠ text=int4 在 v0.5.22 嚴格要求預量化檔 qwen3vl_32b_minimax_h3_int4.safetensors(14.7GB):找不到檔會報錯;可改 w4a16(CPU 重排,沿用既有 INT8 權重)")
-    if str(p.get("refiner_residency") or "").strip().lower() == "host":
+    if str(_q(p, "refiner_residency", cfg.get("refiner_residency", "")) or "").strip().lower() == "host":
         if not _engine_at_least((0, 5, 21)):
             w.append(f"⚠ 新引擎:{nf0['refiner_residency']}")
         rb = str(_q(p, "ram_budget", cfg.get("ram_budget", "")) or "").strip().lower()
