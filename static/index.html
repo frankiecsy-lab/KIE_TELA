@@ -1061,6 +1061,22 @@ body.light .cmdbox,body.light .task pre{background:#f7f9fc;color:#2a3448;border-
        <span class="meta" id="b-audiofile">未選擇 — 未選檔時按「AI 生成」送出</span>
        <input type="file" id="b-audioinp" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg" style="display:none">
      </div></div>
+   <div class="card fold" id="b-src"><h3><span class="dot"></span>🎬 來源影片(無縫續拍 / 無損配音)<span class="qh" style="margin-left:8px" title="🆕 複用既有影片的兩個引擎功能,互斥(單槽保證):① 無縫續拍 --extend——引擎直接從前段最後一幀接下去生成,畫面+聲音無縫,取代手工接片;② 無損配音 --dub——影片流原樣複製(-c:v copy,畫質零損失、逐秒對齊),只按提示詞重生成音軌。需引擎 v0.5.22+;兩功能與自訂分窗互斥。">?</span></h3>
+     <div class="bgrid">
+       <label>模式<span class="qh" title="不使用=正常生成。無縫續拍:提示詞只寫續拍段的新內容,不要重複前段描述。無損配音:提示詞寫新的台詞/音效(誰說什麼話、什麼環境聲),畫面完全不動。兩者都需要先選來源影片;續拍與配音互斥、續拍與首/尾幀互斥。">?</span> <select id="b-srcmode"><option value="">不使用</option><option value="extend">🎬 無縫續拍(--extend)</option><option value="dub">🔊 無損配音(--dub)</option></select></label>
+       <label>來源影片<div style="display:flex;gap:6px;align-items:center;margin-top:4px"><button class="btn sm" id="b-srcpick" title="上傳一個影片檔作為前段(續拍)/原影片(配音)" style="flex:0 0 auto">📁 上傳</button><button class="btn sm" id="b-srcml" title="從媒體庫選既有影片(含生成成品/上傳素材)" style="flex:0 0 auto">📂 從媒體庫</button><button class="btn sm" id="b-srcadd" title="再加一段前段:多段接龍續拍,順序即引擎 :at=0,1…(配音不適用)" style="flex:0 0 auto;display:none">+ 加前段</button></div><input type="file" id="b-srcinp" accept="video/*,.mp4,.mov,.mkv,.webm" style="display:none"></label>
+     </div>
+     <div id="b-srclist" class="meta" style="margin-top:6px">未選擇</div>
+     <div id="b-extctl" style="display:none;margin-top:8px">
+       <div class="bgrid">
+         <label>續拍秒數<span class="qh" title="要續生成的秒數(幀數=秒×24.8 自動換算)。留空=引擎默認(跟隨輸出規格時長)。選前段後可用「↦ 跟隨前段規格」把解析度/比例/時長一次對齊前段,兩段無縫必一致">?</span> <input type="number" id="b-extsec" step="0.5" min="1" max="60" placeholder="留空=自動"></label>
+         <label>接續音軌<span class="qh" title="接續(默認)=聲音從前段無縫延續,引擎一併外推音軌。不接續 :no-audio=畫面照接、音軌改按提示詞新生成(例:下一段突然下雨)。注意這與「音訊軌模式」不同:續拍時該欄通常不用動">?</span> <select id="b-extaud"><option value="1" selected>接續(默認)</option><option value="0">不接續(:no-audio)</option></select></label>
+         <label>軟掩碼<span class="qh" title="關閉=硬掩碼,銜接最緊(引擎限制:不能與二采/重繪 canvas 同用)。:soft=軟掩碼,可與二采/重繪同用,銜接稍鬆但允許疊加後處理。開著二采時本項自動鎖定為 :soft(引擎硬性要求)">?</span> <select id="b-extsoft"><option value="0">關閉(硬掩碼)</option><option value="1">:soft(二采/重繪必用)</option></select></label>
+       </div>
+       <div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn sm" id="b-srcfollow" title="把第一段前段的解析度/比例/時長抄到輸出規格與續拍秒數——續拍强烈建議,兩段規格一致才無縫">↦ 跟隨前段規格</button><span class="meta" id="b-extnote"></span></div>
+     </div>
+     <div id="b-dubctl" style="display:none;margin-top:8px"><span class="meta">🔊 配音模式:影片零損失直拷貝,只重生成音軌。提示詞=新的台詞/音效描述;音訊軌模式保持「AI 生成」(引擎以 --audio generate 重配音,none/forced 會被拒);與重繪/二采/ControlNet/DWD 互斥。</span></div>
+   </div>
    <div class="card fold" id="b-3l"><h3><span class="dot"></span>LoRA(可疊加 — 第一條=主 LoRA,其後為副)<span class="qh" style="margin-left:8px" title="每條 = 官方可重複的 --lora 檔:強度:模式。fold 僅限 INT8/BF16 底座(0ms),INT4/NVFP4 用 branch;兩條蒸餾 LoRA 不可同掛。">?</span></h3>
      <div id="b-lorarows"></div>
      <button class="btn sm" id="b-loraadd" type="button" style="margin-top:6px">+ 新增 LoRA</button></div>
@@ -4134,6 +4150,7 @@ async function loadGallery(){
     const acts=[it.meta?`<button class="btn sm" onclick="showDetail('${it.dir}','${it.file}')">ℹ️ 詳細</button>`:"",/* 詳細=meta.json 全文(參數/種子/譯本);無 meta 的素材(下載/裁切)不顯示 */
       `<button class="btn sm" onclick='rerun(${JSON.stringify(it).replace(/'/g,"&#39;")})'>↻ 重跑</button>`,
       (it.kind==="shots")?`<button class="btn sm" onclick="ssOpenGroup('${esc(it.group||"")}',${it.shot_index||1})">▶ 播放</button>`:"",
+      (!isImg&&!isAud)?`<button class="btn sm" title="帶到測試台 › 來源影片 › 無縫續拍:引擎從本片最後一幀接下去生成(提示詞只寫續拍段的新內容)" onclick='benchExtendHere(${JSON.stringify(it.path||("outputs/"+it.dir+"/"+it.file)).replace(/'/g,"&#39;")})'>⏭ 續拍此片</button>`:"",
       (!isImg&&!isAud&&it.kind!=="upscale")?`<button class="btn sm" onclick="extractFrame('${it.dir}/${it.file}')">取尾幀</button>`:"",
       `<button class="btn sm" onclick="openFolder('outputs/${it.dir}/${it.file}')">📂</button>`,
       `<button class="btn sm danger" onclick="delItem('${it.dir}','${it.file}')">刪</button>`].filter(Boolean).join("");
@@ -8528,6 +8545,14 @@ function benchParams(){
   p.refiner_residency=$("b-rr")?$("b-rr").value:"";
   p.preview_mode=$("b-pv")?$("b-pv").value:"";
   p.spark_reblock_reuse=$("b-srbr")?$("b-srbr").value:"";
+  /* 來源影片:續拍/配音(單槽互斥;未選檔不發任何 src_* 欄位) */
+  const _sm=benchSrcMode();
+  if(_sm==="extend"&&BENCH_SRCS.length){
+    p.src_mode="extend";p.extend_videos=BENCH_SRCS.map(s=>s.path);
+    const _es=parseFloat($("b-extsec").value||0);if(_es>0)p.extend_frames=Math.round(_es*24.8);
+    p.extend_no_audio=$("b-extaud").value==="0";
+    p.extend_soft=benchLatentOn()?true:($("b-extsoft").value==="1");
+  }else if(_sm==="dub"&&BENCH_SRCS.length){p.src_mode="dub";p.dub_video=BENCH_SRCS[0].path}
   try{benchBeatsAlign()}catch(e){}/* 貼完即按生成:同步補反推,不受 0.6s 防抖影響(已對齊時靜默跳過) */
   p.window_mode=$("b-winmode").value;
   if($("b-winmode").value==="custom"){p.window_frames=parseInt($("b-winframes").value||141);p.window_overlap=parseInt($("b-winoverlap").value||39)}
@@ -9004,6 +9029,89 @@ $("b-rmaskinp").addEventListener("change",async e=>{
   }catch(err){toast("遮罩上傳失敗:"+err.message,true)}
   e.target.value="";
 });
+/* ---------- 測試台:來源影片(無縫續拍 --extend / 無損配音 --dub) ----------
+   單槽模式選擇器保證兩功能互斥;BENCH_SRCS 順序即引擎 :at=0,1…(僅多段時附 at)。
+   幀數換算 24.8fps(引擎基準);開二采時引擎硬性要求 :soft → UI 鎖定並註明。 */
+let BENCH_SRCS=[];
+function benchSrcMode(){const el=$("b-srcmode");return el?el.value:""}
+function benchSrcShow(){
+  const m=benchSrcMode();
+  const e=$("b-extctl");if(e)e.style.display=m==="extend"?"":"none";
+  const d=$("b-dubctl");if(d)d.style.display=m==="dub"?"":"none";
+  const a=$("b-srcadd");if(a)a.style.display=m==="extend"?"":"none";
+  benchSrcRender();benchExtNote();
+}
+function benchSrcRender(){
+  const l=$("b-srclist");if(!l)return;
+  if(!BENCH_SRCS.length){l.innerHTML='<span class="muted">未選擇 — 用「📁 上傳」或「📂 從媒體庫」選既有影片作為前段(續拍)/原影片(配音);媒體庫作品卡上的「⏭ 續拍此片」可一鍵帶入</span>';return}
+  l.innerHTML='<div style="display:flex;gap:6px;flex-wrap:wrap">'+BENCH_SRCS.map((s,i)=>
+    `<span class="chip" style="display:inline-flex;align-items:center;gap:6px;max-width:100%">🎬 ${BENCH_SRCS.length>1?`<b>:at=${i}</b>`:""}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:340px">${esc(String(s.name||s.path).split(/[\\/]/).pop())}</span><button class="btn sm" style="padding:0 6px" title="移除這段" onclick="benchSrcDel(${i})">✕</button></span>`).join("")+'</div>'
+    +(BENCH_SRCS.length>1?'<div class="muted" style="margin-top:4px">多段接龍:最後一段的最後一幀為續拍起點,各段以 :at= 編號</div>':"");
+}
+function benchSrcDel(i){BENCH_SRCS.splice(i,1);benchSrcShow();benchPreview()}
+function benchSrcAdd(path,name){
+  if(!path)return;
+  const m=benchSrcMode();
+  if(m==="dub"){BENCH_SRCS=[{path,name}];benchSrcShow();benchPreview();toast("已設配音原影片");return}
+  if(BENCH_SRCS.some(x=>String(x.path)===String(path)))return toast("此檔案已在列表中",true);
+  if(BENCH_SRCS.length>=4)return toast("前段上限 4 段(建議 1~2 段,越長越耗 VRAM)",true);
+  BENCH_SRCS.push({path,name});benchSrcShow();benchPreview();
+  toast("已加入第 "+BENCH_SRCS.length+" 段前段"+(m==="extend"?"":";模式已切為無縫續拍"));
+}
+function benchExtNote(){
+  const soft=$("b-extsoft"),n=$("b-extnote");if(!soft||!n)return;
+  if(benchLatentOn()){soft.value="1";soft.disabled=true;n.innerHTML='<span style="color:var(--warn)">🔒 二采已開 → :soft 自動鎖定(引擎硬性要求:latent 重建會微調邊界幀)</span>'}
+  else{soft.disabled=false;n.textContent=""}
+}
+$("b-srcmode").addEventListener("change",()=>{
+  if(benchSrcMode()==="dub"&&BENCH_SRCS.length>1){BENCH_SRCS=[BENCH_SRCS[0]];toast("配音只用一段原影片,已保留第一段")}
+  benchSrcShow();benchPreview();
+});
+$("b-srcpick").onclick=()=>$("b-srcinp").click();
+$("b-srcadd").onclick=()=>$("b-srcinp").click();
+$("b-srcinp").addEventListener("change",async e=>{
+  if(!e.target.files.length)return;
+  const fd=new FormData();fd.append("files",e.target.files[0]);
+  try{const r=await api("/api/upload",{method:"POST",body:fd});const it=(r.items||[])[0]||{};
+    if(!it.path){toast("上傳失敗:無回應路徑",true)}
+    else{if(!benchSrcMode())$("b-srcmode").value="extend";benchSrcAdd(it.path,it.name||it.path)}
+  }catch(err){toast("影片上傳失敗:"+err.message,true)}
+  e.target.value="";
+});
+$("b-srcml").onclick=()=>{if(!benchSrcMode())$("b-srcmode").value="extend";benchSrcShow();openMediaLib(benchPickSrc)};
+function benchPickSrc(it){
+  if(!/\.(mp4|mov|mkv|webm|avi)$/i.test(String(it.file||"")))return toast("請選擇影片檔(mp4/mov/mkv/webm)",true);
+  if(benchSrcMode()==="dub"){benchSrcAdd(it.path,it.file);closeMediaLib()}
+  else benchSrcAdd(it.path,it.file);/* 續拍:不關窗,可連續選多段(上限 4) */
+}
+["b-extsec","b-extaud","b-extsoft"].forEach(id=>$(id).addEventListener("change",benchPreview));
+$("bl-on").addEventListener("change",benchExtNote);
+$("b-srcfollow").onclick=async()=>{
+  const s=BENCH_SRCS[0];if(!s)return toast("請先選擇前段影片",true);
+  try{
+    const r=await post("/api/vid2txt/probe",{video_path:s.path,window_seconds:5,max_frames:1});
+    if(r.error||!r.video)return toast("規格讀取失敗:"+(r.error||"無資料"),true);
+    const v=r.video;
+    const asp=$("b-aspect");let best=asp.value,bd=1e9;
+    for(const o of asp.options){const m=/^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/.exec(o.value||"");if(!m)continue;
+      const dd=Math.abs(Math.log((parseFloat(m[1])/parseFloat(m[2]))/(v.w/v.h)));if(dd<bd){bd=dd;best=o.value}}
+    if(best&&[...asp.options].some(o=>o.value===best))asp.value=best;
+    const mpv=String(Math.min(4,Math.max(0.1,Math.round(v.w*v.h/1e4)/100)));
+    benchEnsureOpt($("b-mp"),mpv);$("b-mp").value=mpv;
+    specChanged();
+    const sec=Math.max(1,Math.round(v.duration*10)/10);
+    $("b-extsec").value=String(sec);
+    toast(`已跟隨前段規格:${v.w}×${v.h} · ${v.duration}s → ${asp.value} / ${mpv}MP / 續拍 ${sec}s`);
+    benchPreview();
+  }catch(e){toast("規格讀取失敗:"+e.message,true)}
+};
+/* 媒體庫作品卡「⏭ 續拍此片」:帶入前段並跳到測試台(路徑用 gallery items 的絕對 path) */
+function benchExtendHere(p){
+  BENCH_SRCS=[{path:p,name:String(p).split(/[\\/]/).pop()}];
+  $("b-srcmode").value="extend";benchSrcShow();goTab("bench");
+  try{benchPreview()}catch(e){}
+  toast("已帶入續拍前段 — 提示詞只寫續拍段的新內容,不要重複前段描述");
+}
 async function benchPreview(){
   try{const r=await post("/api/preview-cmd",{kind:"video",params:benchParams()});
     if(r.error){$("b-cmd").textContent="錯誤:"+r.error;$("b-warn").style.display="none";return}

@@ -716,6 +716,32 @@ def _common_flags(params: dict[str, Any], cfg: dict[str, Any], preset_active: bo
     rr = str(_q(params, "refiner_residency", cfg.get("refiner_residency", "")) or "").strip().lower()
     if rr == "host":
         flags += ["--refiner-residency", "host"]  # v0.5.21:text-refiner 駐留系統 RAM,省 ~1.5GiB VRAM
+    # --- 來源影片:無縫續拍 --extend(可重複)/ 無損配音 --dub(單槽 src_mode,兩者天然互斥) ---
+    sm = str(_q(params, "src_mode", "") or "").strip().lower()
+    if sm == "extend":
+        vids = [str(v).strip() for v in (params.get("extend_videos") or []) if str(v).strip()]
+        if not vids:
+            v1 = str(params.get("extend_video") or "").strip()
+            vids = [v1] if v1 else []
+        fr = int(_num(params.get("extend_frames"), int, 0))
+        # 引擎硬性要求:與 canvas/latent-upscaler 同用必須 :soft(自動補,不即死)
+        soft = bool(params.get("extend_soft")) or bool(params.get("canvas_path")) or bool(params.get("latent_upscaler"))
+        noaud = bool(params.get("extend_no_audio"))
+        for i, vp in enumerate(vids):
+            seg = [vp]
+            if fr > 0:
+                seg.append(str(fr))
+            if len(vids) > 1:
+                seg.append(f"at={i}")
+            if noaud:
+                seg.append("no-audio")
+            if soft:
+                seg.append("soft")
+            flags += ["--extend", ":".join(seg)]
+    elif sm == "dub":
+        dv = str(params.get("dub_video") or "").strip()
+        if dv:
+            flags += ["--dub", dv]
     ps = str(_q(params, "preview_scale", cfg.get("preview_scale", "")) or "").strip()
     if ps:
         flags += ["--preview-scale", ps]
@@ -2270,6 +2296,37 @@ def validate_params(kind: str, params: dict[str, Any]) -> list[str]:
     srbr_v = str(_q(p, "spark_reblock_reuse", cfg.get("spark_reblock_reuse", "")) or "").strip().lower()
     if srbr_v in ("on", "off") and _engine_has_flag("--spark-reblock-reuse") is False:
         w.append("⚠ 新引擎:當前引擎不支援 --spark-reblock-reuse(較新引擎功能),請留「跟隨默認」")
+    # --- 來源影片(無縫續拍 / 無損配音)守衛 ---
+    sm = str(p.get("src_mode") or "").strip().lower()
+    if sm == "extend":
+        if _engine_has_flag("--extend") is False:
+            w.append("⚠ 新引擎:當前引擎不支援 --extend 無縫續拍(需較新引擎)")
+        vids = [str(v).strip() for v in (p.get("extend_videos") or []) if str(v).strip()]
+        if not vids and str(p.get("extend_video") or "").strip():
+            vids = [str(p.get("extend_video")).strip()]
+        if not vids:
+            w.append("已選「無縫續拍」但尚未選擇前段影片")
+        for vp in vids:
+            if not Path(vp).is_file():
+                w.append(f"前段影片不存在:{vp}")
+        if str(p.get("window_mode") or "").lower() == "custom":
+            w.append("自訂分窗與 --extend 同用會被引擎拒絕:續拍請改用「單次直出」或留引擎默認")
+        if (p.get("canvas_path") or p.get("latent_upscaler")) and not p.get("extend_soft"):
+            w.append("續拍 + 二采/重繪:已自動改用軟掩碼(:soft,引擎硬性要求)")
+        if str(p.get("first_frame") or p.get("last_frame") or "").strip():
+            w.append("--extend 已從前段末幀續拍,與首/尾幀指定語義衝突,請移除首尾幀")
+    elif sm == "dub":
+        if _engine_has_flag("--dub") is False:
+            w.append("⚠ 新引擎:當前引擎不支援 --dub 配音(需較新引擎)")
+        dv = str(p.get("dub_video") or "").strip()
+        if not dv:
+            w.append("已選「無損配音」但尚未選擇原影片")
+        elif not Path(dv).is_file():
+            w.append(f"配音原影片不存在:{dv}")
+        if str(p.get("audio_mode") or "").strip().lower() in ("none", "forced"):
+            w.append("--dub 需音軌模式 generate(只重配音軌;none/forced 會被引擎拒絕)")
+        if p.get("canvas_path") or p.get("latent_upscaler") or p.get("controlnet") or p.get("dwd_adapter"):
+            w.append("--dub 與重繪/二采超分/ControlNet/DWD 互斥(配音不改畫面,請先關閉這些)")
 
     # --- 新引擎功能(基準 v0.5.18;實際引擎版本更新時不再誤報) ---
     nf = NEW_ENGINE_FEATURES
